@@ -234,6 +234,7 @@
     search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
     briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
     refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
     alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
     archive: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -1095,9 +1096,9 @@
   }
 
   // ---------------- remarks (call notes) ----------------
-  function remarksBlock(conversationId, initial, onLeadChange) {
+  function remarksBlock(conversationId, initial, onLeadChange, { inline = false } = {}) {
     const list = h('div', { class: 'remarks' });
-    const render = (rows) => list.replaceChildren(...(rows.length ? rows.map((r) => h('div', { class: 'remark', 'data-id': r.id },
+    const render = (rows) => list.replaceChildren(...(rows.length ? (inline ? [...rows].reverse() : rows).map((r) => h('div', { class: 'remark', 'data-id': r.id },
       avatar(r.user_name || r.user_email || 'Team', 'avatar--xs'),
       h('div', { class: 'remark__main' },
         h('div', { class: 'remark__body', text: r.body }),
@@ -1116,6 +1117,14 @@
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save(); });
     const add = (r) => { if (!rows.some((x) => Number(x.id) === Number(r.id))) { rows.push(r); render(rows); } };
     const remove = (rid) => { rows = rows.filter((x) => Number(x.id) !== Number(rid)); render(rows); };
+    if (inline) {
+      // call console: the box is always there, right under the call buttons
+      ta.rows = 1; ta.placeholder = 'Add a note… (Enter saves)';
+      ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); save(); } });
+      ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 120) + 'px'; });
+      const inlineForm = can('remarks.add') ? h('div', { class: 'remark-inline' }, ta, h('button', { class: 'btn btn--sm', type: 'button', text: 'Save', on: { click: save } })) : null;
+      return { box: null, list, form: inlineForm, ta, add, remove, count: () => rows.length };
+    }
     // the form stays folded into one "Add a note…" line until it is needed
     const form = can('remarks.add') ? h('div', { class: 'remark-form' },
       h('button', { class: 'remark-form__open', type: 'button', text: 'Add a note about the call…', on: { click: () => { form.classList.add('is-open'); ta.focus(); } } }),
@@ -1180,8 +1189,8 @@
         next ? h('span', { class: next.due ? 'is-warn' : '', text: next.label }) : null,
         st.attempts ? h('span', { text: plural(st.attempts, 'unanswered call') }) : null,
         closed() && st.lost_reason ? h('span', { text: st.lost_reason }) : null,
-        closed() && !reopened && can('leads.status') ? h('button', { class: 'link-btn', type: 'button', text: 'Log another call', on: { click: () => { reopened = true; drawStatus(); } } }) : null);
-      pad.hidden = closed() && !reopened;
+        null);
+      pad.hidden = false; // the buttons always stay in the same place
     };
     const step = h('div', { class: 'outcome__step', hidden: true });
     const closed = () => st.status === 'not_interested' || st.status === 'invalid'; // the buttons fold away; "Log another call" brings them back
@@ -1239,8 +1248,9 @@
     }
     drawStatus();
     return {
-      el: h('div', { class: 'outcomes' }, statusLine,
-        can('leads.status') ? (pad.append(h('div', { class: 'outcome__label', text: 'What happened on the call?' }), h('div', { class: 'outcome__grid' }, h('span', { class: 'outcome__group', text: 'Spoke with them' }), buttons.slice(0, 3), h('span', { class: 'outcome__group', text: 'Couldn’t reach them' }), buttons.slice(3, 5), h('span', { class: 'outcome__group', text: 'Not a real lead' }), buttons.slice(5)), step), pad) : null),
+      statusEl: statusLine,
+      padEl: can('leads.status') ? (pad.append(h('div', { class: 'outcome__grid outcome__grid--console' }, buttons), step), pad) : null,
+      el: h('div', { class: 'outcomes' }, statusLine, can('leads.status') ? pad : null),
       get status() { return st.status; },
       setLead(l) { st = { ...st, ...l }; drawStatus(); },
       press(i) { if (!pad.hidden) buttons[i]?.click(); },
@@ -1340,9 +1350,9 @@
       advance.hidden = false; tick();
       timer = setInterval(() => { left--; if (!advance.isConnected || advance.hidden) return clearInterval(timer); if (left <= 0) { clearInterval(timer); openConversation(nid, ctx); } else tick(); }, 1000);
     } }) : null;
-    const rem = remarksBlock(id, c.remarks || [], () => { if (calls && calls.status === 'new') calls.setLead({ status: 'contacted' }); });
+    const rem = remarksBlock(id, c.remarks || [], () => { if (calls && calls.status === 'new') calls.setLead({ status: 'contacted' }); notesCount(); }, { inline: true });
     // keyboard: 1–6 outcome · N note · J / K next / previous · ? help (see the global key handler)
-    activePanel = { el: panelEl, press: (i) => calls?.press(i), note: () => { rem.box.querySelector('.remark-form__open')?.click(); },
+    activePanel = { el: panelEl, press: (i) => calls?.press(i), note: () => { rem.ta?.focus(); }, details: () => detailsBtn.click(),
       move: (step) => { const list = ctx.ids?.() || []; const i = list.indexOf(id); const t = list[i + step]; if (i >= 0 && t) openConversation(t, ctx); } };
     live.drawer = (type, d) => {
       if ((d.conversation_id || d.id) !== id && d.conversation_id !== id) return;
@@ -1355,8 +1365,8 @@
         typingEl.textContent = `${d.name || 'The visitor'} is typing…`;
         typingEl.hidden = d.state !== 'start';
         if (d.state === 'start') typingTimer = setTimeout(() => { typingEl.hidden = true; }, d.expires_ms || 6000);
-      } else if (type === 'remark.new') rem.add(d);
-      else if (type === 'remark.deleted') rem.remove(d.id);
+      } else if (type === 'remark.new') { rem.add(d); notesCount(); }
+      else if (type === 'remark.deleted') { rem.remove(d.id); notesCount(); }
       else if (type === 'lead.update' && calls && d.status) calls.setLead(d);
       else if (type === 'conversation.update' && 'agent_id' in d) { agent = { id: d.agent_id, name: d.agent_name }; drawTk(); }
       else if (type === 'presence') drawTk();
@@ -1411,17 +1421,29 @@
     const toBottom = () => { if (pinned) threadBox.scrollTop = threadBox.scrollHeight; };
     if (typeof MutationObserver === 'function') new MutationObserver(() => toBottom()).observe(threadBox, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     const foot = h('div', { class: 'convo__foot' }, tk, composer);
+    // Details: everything else about the lead, in a card over the page (nothing below moves)
+    const fullNeed = lead?.need && !/^demo requested\.?$/i.test(lead.need.trim()) ? lead.need : null;
+    const detailRows = [fullNeed && wants[0] ? ['Asked', fullNeed] : null, about.length ? ['Interest', about.join(' · ')] : null, ...details].filter(Boolean);
+    const detailsBtn = h('button', { class: 'btn btn--sm btn--ghost convo__details', type: 'button', title: 'Details (D)', 'aria-haspopup': 'dialog' }, icon('info'), 'Details');
+    detailsBtn.addEventListener('click', (e) => { e.stopPropagation(); openPopover(detailsBtn, () => h('div', { class: 'details-pop' }, h('dl', { class: 'kv kv--tight' }, detailRows.map(([k, v]) => [h('dt', { text: k }), h('dd', null, v)]))), { align: 'left' }); });
+    const notesN = h('span', { class: 'convo__notes-n' });
+    const notesCount = () => { const n = rem.count(); notesN.textContent = n ? String(n) : ''; };
+    notesCount();
     body.classList.add('convo');
     body.replaceChildren(
       h('div', { class: 'convo__lead' },
-        h('section', { class: 'card drawer__card' }, h('div', { class: 'card__body' },
-          wants.length ? h('p', { class: 'lead-box__need', text: wants[0] }) : null,
-          about.length ? h('p', { class: 'lead-box__about', text: about.join(' · ') }) : null,
-          lead ? [calls.el, advance] : null,
-          h('details', { class: 'more-details' }, h('summary', { text: 'Details' }),
-            h('dl', { class: 'kv kv--tight' }, details.map(([k, v]) => [h('dt', { text: k }), h('dd', null, v)]))))),
-        rem.box,
-        can('share.create') ? shareBox : null),
+        // the console: same size for every lead, so the buttons and the note box never move
+        h('section', { class: 'card convo__console' },
+          h('div', { class: 'convo__summary' },
+            h('p', { class: 'convo__need', text: wants[0] || about.join(' · ') || 'No request written', title: fullNeed || about.join(' · ') }),
+            h('p', { class: 'convo__about', text: (wants[0] && about.join(' · ')) || ' ', title: about.join(' · ') }),
+            h('div', { class: 'convo__status' }, lead ? calls.statusEl : h('span', { class: 'muted', text: 'No lead' }), detailsBtn)),
+          lead ? calls.padEl : null,
+          lead ? advance : null,
+          rem.form),
+        h('section', { class: 'card convo__notes' },
+          h('div', { class: 'convo__notes-head' }, h('h3', { text: 'Notes' }), notesN),
+          h('div', { class: 'convo__notes-list' }, rem.list, can('share.create') ? shareBox : null))),
       h('section', { class: 'card convo__chat', 'aria-label': 'Chat' },
         h('div', { class: 'convo__chat-head' }, h('h3', { text: 'Chat' }), tabs.children.length ? tabs : null),
         threadBox,
@@ -2331,7 +2353,7 @@
   // conversation shortcuts: only while one is open, never while typing or with a dialog / menu on top
   let activePanel = null;
   function openShortcuts() {
-    const rows = [['1 – 5', 'Record what happened on the call'], ['N', 'Add a note'], ['J / K', 'Next / previous lead'], ['Esc', 'Close or cancel'], ['Ctrl + K', 'Search everything'], ['?', 'This list']];
+    const rows = [['1 – 6', 'Record what happened on the call'], ['N', 'Add a note'], ['D', 'Lead details'], ['J / K', 'Next / previous lead'], ['Esc', 'Close or cancel'], ['Ctrl + K', 'Search everything'], ['?', 'This list']];
     const holder = h('div', { class: 'modal modal--confirm', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Keyboard shortcuts', on: { keydown: (e) => { if (e.key === 'Escape' || e.key === '?') { e.stopPropagation(); holder.remove(); } } } },
       h('div', { class: 'scrim', on: { click: () => holder.remove() } }),
       h('div', { class: 'modal__card', style: { width: 'min(420px, 100%)' } }, h('div', { class: 'modal__head' }, h('h2', { text: 'Keyboard shortcuts' })),
@@ -2346,6 +2368,7 @@
     if (!p) return;
     if (/^[1-6]$/.test(e.key)) { e.preventDefault(); p.press(Number(e.key) - 1); }
     else if (e.key.toLowerCase() === 'n') { e.preventDefault(); p.note(); }
+    else if (e.key.toLowerCase() === 'd' && p.details) { e.preventDefault(); p.details(); }
     else if (e.key.toLowerCase() === 'j') { e.preventDefault(); p.move(1); }
     else if (e.key.toLowerCase() === 'k') { e.preventDefault(); p.move(-1); }
   });

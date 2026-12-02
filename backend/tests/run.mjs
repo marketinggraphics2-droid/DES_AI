@@ -1111,7 +1111,7 @@ if (want('dashboard')) await guard('dashboard', async () => {
   ok('conversation drawer opens with messages', P.$$('.drawer .msg').length > 0);
   const pItems = await (async () => { P.$('.drawer .menu-btn')?.click(); await sleep(80); const t = P.$$('.pop .menu__item').map((b) => b.textContent); P.$('.pop')?.dispatchEvent(new P.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(50); return t; })();
   ok('drawer More menu: share link and delete visitor data for a superuser', pItems.some((t) => /Create share link/.test(t)) && pItems.some((t) => /Delete this visitor/.test(t)), pItems.join(' | '));
-  const ta = P.$('.drawer .remarks-card textarea');
+  const ta = P.$('.drawer .remark-inline textarea');
   ok('drawer has the six call outcomes, Qualified first, Invalid last, and a note box', !!ta && P.$$('.drawer .outcome').map((b) => b.dataset.outcome).join() === 'qualified,callback,not_interested,no_answer,wrong_number,invalid');
   P.$('.drawer .outcome[data-outcome="no_answer"]').click();
   ok('"No answer" is recorded in one click and shows in the remarks', await until(() => P.$$('.drawer .remark').some((x) => /No answer/.test(x.textContent)), 6000));

@@ -1133,3 +1133,56 @@ a.rrow__title:hover { color: var(--brand-dark); text-decoration: underline; }
   .convo__lead .outcome__group { display: none; }
   .convo__lead .outcome__label { margin-bottom: 6px; }
 }
+
+/* ================= call console: the same layout for every lead ================= */
+.convo__lead { container-type: inline-size; gap: 10px; }
+.convo__console { flex: none; padding: 14px; display: grid; gap: 10px; }
+.convo__summary { display: grid; gap: 3px; min-width: 0; }
+.convo__need, .convo__about { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.convo__need { font-size: 15px; font-weight: 600; color: var(--ink); }
+.convo__about { font-size: 12.5px; color: var(--ink-3); }
+.convo__status { display: flex; align-items: center; gap: 8px; min-height: 30px; margin-top: 4px; }
+.convo__status .lead-status { flex: 1; min-width: 0; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+.convo__status .lead-status > span { flex: none; }
+.convo__details { margin-left: auto; flex: none; gap: 6px; }
+.convo__details .ico, .convo__details svg { width: 15px; height: 15px; }
+.outcome__pad { margin: 0; }
+.outcome__grid.outcome__grid--console { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.outcome__grid--console .outcome, .outcome__grid--console .outcome[data-outcome="qualified"], .outcome__grid--console .outcome[data-outcome="invalid"] {
+  grid-column: auto; height: 40px; padding: 0 10px; justify-content: flex-start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.1; }
+.outcome__grid--console .outcome > :last-child { overflow: hidden; text-overflow: ellipsis; }
+.outcome__grid--console .outcome kbd { display: none; }
+.remark-inline { display: flex; gap: 8px; align-items: flex-end; }
+.remark-inline textarea { flex: 1; min-height: 38px; resize: none; padding-top: 9px; padding-bottom: 9px; line-height: 1.35; }
+.remark-inline .btn { height: 38px; flex: none; }
+.convo__notes { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.convo__notes-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line-2); }
+.convo__notes-head h3 { font-size: 14px; font-weight: 700; }
+.convo__notes-n { font-size: 11px; font-weight: 600; color: var(--ink-3); background: var(--surface-2); border-radius: 10px; padding: 1px 7px; }
+.convo__notes-n:empty { display: none; }
+.convo__notes-list { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; display: grid; align-content: start; gap: 10px; }
+.convo__notes-list .remarks { margin: 0; }
+.convo__notes-list:has(> .remarks:empty)::before { content: 'No notes yet. Log the call above.'; font-size: 13px; color: var(--ink-3); }
+.details-pop { width: min(380px, calc(100vw - 32px)); padding: 6px 4px; }
+.details-pop .kv dd { overflow-wrap: anywhere; }
+/* narrow call column: two buttons a row (three rows), still in fixed places */
+@container (max-width: 400px) { .outcome__grid.outcome__grid--console { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 761px) {
+  .convo__lead { overflow: hidden; }
+  .convo__lead > .convo__console { flex: none; }
+}
+@media (max-width: 760px) {
+  .convo__notes { flex: none; }
+  .convo__notes-list { max-height: none; overflow: visible; }
+}
+/* the page header takes less height on the conversations page */
+@media (min-width: 761px) {
+  .app.is-fill .main > .top { margin-bottom: 10px; }
+  .app.is-fill .main > .top h1 { font-size: 20px; }
+  .app.is-fill .main { padding-top: 14px; }
+  .drawer--docked .drawer__head { padding-top: 10px; padding-bottom: 10px; }
+}
+@media (min-width: 761px) {
+  .drawer__who > div { display: flex; align-items: baseline; gap: 4px 14px; flex-wrap: wrap; }
+  .drawer__who h2 { font-size: 18px; }
+}
