@@ -43,11 +43,13 @@ async function auth(req, res, next) {
   let s;
   try { s = jwt.verify(tok, cfg.jwtSecret); } catch { return res.status(401).json({ error: 'invalid_session' }); }
   try {
-    const v = await q('select phone from visitors where id=$1', [s.vid]);
+    const v = await q('select phone, email from visitors where id=$1', [s.vid]);
     if (!v.rows.length) return res.status(401).json({ error: 'session_gone' });
-    // a phone number is required to chat; visitors from before that rule add one first (POST /session/phone)
+    // a mobile number AND an email are required before DES answers anything (every route behind auth: chat, log,
+    // feedback, updates…). Visitors from before these rules add the missing one first (POST /session/phone, /session/email).
     if (!v.rows[0].phone && req.path !== '/session/phone') return res.status(401).json({ error: 'phone_required', first_name: s.first });
-    if (!['/session/resume', '/session/phone'].includes(req.path)) {
+    if (!v.rows[0].email && !['/session/phone', '/session/email'].includes(req.path)) return res.status(401).json({ error: 'email_required', first_name: s.first });
+    if (!['/session/resume', '/session/phone', '/session/email'].includes(req.path)) {
       const c = await q('select 1 from conversations where id=$1 and visitor_id=$2', [s.cid, s.vid]);
       if (!c.rows.length) return res.status(401).json({ error: 'session_gone' });
     }
@@ -83,7 +85,7 @@ r.post('/session', async (req, res) => {
   const ip = ipHash(req);
   if (await isBlocked('ip:' + ip)) return res.status(429).json({ error: 'blocked' });
   if (!(await verifyTurnstile(turnstile, req.ip))) return res.status(400).json({ error: 'turnstile_failed' });
-  // name + mobile number are required before the AI; email is optional (the widget asks for it only in the demo form)
+  // name + mobile number + email are all required before the AI; nothing skips them
   const nm = validateName(name);
   if (!nm.ok) return res.status(400).json({ error: nm.code });
   if (!consent || consent.version !== cfg.consentVersion) return res.status(400).json({ error: 'consent_required', consent_version: cfg.consentVersion });
@@ -92,7 +94,8 @@ r.post('/session', async (req, res) => {
   if (!ph.ok) return res.status(400).json({ error: ph.code, field: 'phone' });
   const em = await validateEmail(req.body?.email);
   if (!em.ok) return res.status(400).json({ error: em.code, field: 'email' });
-  if (em.value && isOwnContact(em.value, own)) return res.status(400).json({ error: 'own_email', field: 'email' });
+  if (!em.value) return res.status(400).json({ error: 'email_required', field: 'email' });
+  if (isOwnContact(em.value, own)) return res.status(400).json({ error: 'own_email', field: 'email' });
   const phoneHash = hmac(ph.value), emailHash = em.value ? hmac(em.value) : null;
   const cleanName = nm.value;
   const sessionBan = await banUntil(banKeys(req, { phoneHash, emailHash }));
@@ -144,6 +147,19 @@ r.post('/session/phone', auth, async (req, res) => {
   if (ban) return res.status(403).json({ error: 'chat_ended', until: ban });
   await q(`update visitors set phone=$2, phone_hash=$3, phone_type=$4, person_key=$3 where id=$1`, [req.session.vid, encrypt(ph.value), phoneHash, ph.type]);
   res.json({ ok: true, phone: ph.value, phone_type: ph.type });
+});
+
+// returning visitor from before emails were required: add one (same checks as sign-up), keep everything else
+r.post('/session/email', auth, async (req, res) => {
+  const em = await validateEmail(req.body?.email);
+  if (!em.ok) return res.status(400).json({ error: em.code, field: 'email' });
+  if (!em.value) return res.status(400).json({ error: 'email_required', field: 'email' });
+  if (isOwnContact(em.value, await ownContacts())) return res.status(400).json({ error: 'own_email', field: 'email' });
+  const emailHash = hmac(em.value);
+  const ban = await banUntil(banKeys(req, { vid: req.session.vid, emailHash }));
+  if (ban) return res.status(403).json({ error: 'chat_ended', until: ban });
+  await q('update visitors set email=$2, email_hash=$3, email_type=$4 where id=$1', [req.session.vid, encrypt(em.value), emailHash, em.type]);
+  res.json({ ok: true, email: em.value, email_type: em.type });
 });
 
 // returning visitor: continue the recent conversation (same visit), or start a new one for the same visitor

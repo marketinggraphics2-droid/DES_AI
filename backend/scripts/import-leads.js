@@ -43,7 +43,7 @@ const { q, exec, pool, encrypt, hmac } = await import('../src/db.js');
 const here = path.dirname(fileURLToPath(import.meta.url));
 await exec(fs.readFileSync(path.join(here, '../sql/schema.sql'), 'utf8'));
 
-const STATUSES = ['new', 'contacted', 'call_again', 'qualified', 'not_interested'];
+const STATUSES = ['new', 'contacted', 'call_again', 'qualified', 'not_interested', 'invalid'];
 const OLD_STATUS = { closed: 'not_interested', interested: 'qualified' }; // statuses from older exports
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? new Date() : d; };

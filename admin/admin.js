@@ -13,7 +13,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const main = $('#main'), layer = $('#layer');
   const GENERAL = 'General';
-  const LEAD_STATUSES = ['new', 'contacted', 'call_again', 'qualified', 'not_interested']; // every sign-up is a lead; status = result of the last call
+  const LEAD_STATUSES = ['new', 'contacted', 'call_again', 'qualified', 'not_interested', 'invalid']; // every sign-up is a lead; status = result of the last call
+  const PIPE_STATUSES = LEAD_STATUSES.filter((st) => st !== 'invalid'); // invalid leads (fake details, spam) stay off the board
   const state = { status: null, products: [], days: 30, me: null, perms: new Set() };
   /** The server enforces every permission; this only hides what the signed-in role can't use. */
   const can = (p) => state.perms.has(p);
@@ -276,7 +277,7 @@
   const contactBadge = (type) => type && type !== 'mobile' ? badge(CONTACT_LABEL[type] || type, type === 'work_email' ? 'badge--good' : '') : null;
   const priceLike = (s) => /₱|\bPHP\s?\d|\bP\s?\d{1,3}(,\d{3})+|\b\d{1,3}(,\d{3})+(\.\d+)?\s?(pesos|php)\b/i.test(s || '');
   /** Call result: colour + icon + label (never colour alone). Not called yet blue · Call again amber · Qualified green · Not interested grey. */
-  const LEAD_META = { new: ['Not called yet', 'circle'], contacted: ['Contacted', 'chat'], call_again: ['Call again', 'phone'], qualified: ['Qualified', 'check'], not_interested: ['Not interested', 'x'] };
+  const LEAD_META = { new: ['Not called yet', 'circle'], contacted: ['Contacted', 'chat'], call_again: ['Call again', 'phone'], qualified: ['Qualified', 'check'], not_interested: ['Not interested', 'x'], invalid: ['Invalid', 'alert'] };
   const leadName = (st) => LEAD_META[st]?.[0] || st;
   const leadBadge = (st) => st ? h('span', { class: 'lbadge lbadge--' + st }, icon(LEAD_META[st]?.[1] || 'dot'), leadName(st)) : null;
   const hashOf = (s) => { let x = 7; for (const c of String(s || '')) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
@@ -314,8 +315,9 @@
     pop.style.top = ((above ? r.top - pop.offsetHeight - 6 : r.bottom + 6) + window.scrollY) + 'px'; pop.style.left = (left + window.scrollX) + 'px';
     const onDoc = (e) => { if (!pop.contains(e.target) && !anchor.contains(e.target)) close(); };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); } };
-    const close = () => { pop.remove(); document.removeEventListener('pointerdown', onDoc, true); document.removeEventListener('keydown', onKey, true); anchor.setAttribute('aria-expanded', 'false'); if (popClose === close) popClose = null; };
-    setTimeout(() => document.addEventListener('pointerdown', onDoc, true));
+    const onScroll = (e) => { if (e.target !== pop && !pop.contains(e.target)) close(); }; // the page moved under it
+    const close = () => { pop.remove(); document.removeEventListener('scroll', onScroll, true); document.removeEventListener('pointerdown', onDoc, true); document.removeEventListener('keydown', onKey, true); anchor.setAttribute('aria-expanded', 'false'); if (popClose === close) popClose = null; };
+    setTimeout(() => { document.addEventListener('pointerdown', onDoc, true); document.addEventListener('scroll', onScroll, true); });
     document.addEventListener('keydown', onKey, true);
     anchor.setAttribute('aria-expanded', 'true'); popClose = close;
     pop.querySelector('input, button')?.focus();
@@ -720,7 +722,7 @@
     live.page = null; // the page sets its own live handler
     if (!pages[page] || !btn || btn.hidden) return pageOverview(); // not this role's page
     pages[page](arg);
-    main.focus({ preventScroll: true }); window.scrollTo(0, 0);
+    main.focus({ preventScroll: true }); window.scrollTo(0, 0); main.scrollTop = 0; // desktop: the page scrolls inside main (one screen high)
   }
 
   // ---------------- command palette (Ctrl + K) ----------------
@@ -943,7 +945,7 @@
             c.agent_name ? h('span', { class: 'is-warn', text: 'With ' + c.agent_name }) : null,
             nextCallFact(c),
             c.attempts ? h('span', { text: plural(c.attempts, 'unanswered call') }) : null,
-            c.lead_status === 'not_interested' && c.lost_reason ? h('span', { text: c.lost_reason }) : null,
+            (c.lead_status === 'not_interested' || c.lead_status === 'invalid') && c.lost_reason ? h('span', { text: c.lost_reason }) : null,
             c.demo_requested ? h('span', { text: 'Demo requested' }) : null,
             c.status === 'ended' ? h('span', { class: 'is-bad', text: STATUS_BADGE.ended[0] }) : null,
             products.length ? h('span', { text: products.slice(0, 2).join(', ') + (products.length > 2 ? ` +${products.length - 2}` : '') }) : null,
@@ -1021,9 +1023,9 @@
     }
     async function loadPipeline() {
       const my = ++seq;
-      if (!board.childElementCount) board.replaceChildren(...LEAD_STATUSES.map(() => h('div', { class: 'kcol' }, skelLines(2))));
+      if (!board.childElementCount) board.replaceChildren(...PIPE_STATUSES.map(() => h('div', { class: 'kcol' }, skelLines(2))));
       let cols; try {
-        cols = await Promise.all(LEAD_STATUSES.map(async (st) => { const r = await api('/admin/conversations?' + params({ lead: st, limit: 100 }), { raw: true }); return { st, total: Number(r.headers.get('x-total-count')) || 0, rows: await r.json() }; }));
+        cols = await Promise.all(PIPE_STATUSES.map(async (st) => { const r = await api('/admin/conversations?' + params({ lead: st, limit: 100 }), { raw: true }); return { st, total: Number(r.headers.get('x-total-count')) || 0, rows: await r.json() }; }));
       } catch (e) { return fail(e); }
       if (my !== seq) return;
       items = cols.flatMap((x) => x.rows);
@@ -1166,7 +1168,7 @@
   /** Statuses a person may set by hand (More menu, Pipeline). Not called yet is where every lead starts, so it is never chosen. */
   const CHOOSABLE_STATUSES = LEAD_STATUSES.filter((st) => st !== 'new');
   /** What happened on the call: one click records it (remark + status + next call). Keys 1–6 press the buttons. */
-  const OUTCOMES = [['qualified', 'Qualified', 'check'], ['callback', 'Call again', 'clock'], ['not_interested', 'Not interested', 'x'], ['no_answer', 'No answer', 'phone'], ['wrong_number', 'Wrong number', 'ban']];
+  const OUTCOMES = [['qualified', 'Qualified', 'check'], ['callback', 'Call again', 'clock'], ['not_interested', 'Not interested', 'x'], ['no_answer', 'No answer', 'phone'], ['wrong_number', 'Wrong number', 'ban'], ['invalid', 'Invalid lead', 'alert']];
   const localInput = (d) => { const p = (x) => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
   const atHour = (days, hour) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); if (d.getDay() === 0) d.setDate(d.getDate() + 1); return d; };
   function callOutcomes(conversationId, lead, { onSaved } = {}) {
@@ -1177,11 +1179,12 @@
       statusLine.replaceChildren(leadBadge(st.status),
         next ? h('span', { class: next.due ? 'is-warn' : '', text: next.label }) : null,
         st.attempts ? h('span', { text: plural(st.attempts, 'unanswered call') }) : null,
-        st.status === 'not_interested' && st.lost_reason ? h('span', { text: st.lost_reason }) : null,
-        st.status === 'not_interested' && !reopened && can('leads.status') ? h('button', { class: 'link-btn', type: 'button', text: 'Log another call', on: { click: () => { reopened = true; drawStatus(); } } }) : null);
-      pad.hidden = st.status === 'not_interested' && !reopened;
+        closed() && st.lost_reason ? h('span', { text: st.lost_reason }) : null,
+        closed() && !reopened && can('leads.status') ? h('button', { class: 'link-btn', type: 'button', text: 'Log another call', on: { click: () => { reopened = true; drawStatus(); } } }) : null);
+      pad.hidden = closed() && !reopened;
     };
     const step = h('div', { class: 'outcome__step', hidden: true });
+    const closed = () => st.status === 'not_interested' || st.status === 'invalid'; // the buttons fold away; "Log another call" brings them back
     let reopened = false;
     const pad = h('div', { class: 'outcome__pad' });
     const buttons = OUTCOMES.map(([key, label, ic], i) => h('button', { class: 'outcome', type: 'button', 'data-outcome': key, title: `${label} (key ${i + 1})`, disabled: !can('leads.status'),
@@ -1219,6 +1222,10 @@
         const box = h('div', { class: 'chips' });
         const draw = (sel) => box.replaceChildren(...['Price', 'Already has a system', 'Not now', 'Other'].map((r) => h('button', { type: 'button', class: 'chip' + (r === sel ? ' is-on' : ''), text: r, 'aria-pressed': String(r === sel), on: { click: () => { pick.reason = r === pick.reason ? '' : r; draw(pick.reason); } } })));
         draw(''); extra = [h('span', { class: 'note', text: 'Why? (optional)' }), box];
+      } else if (key === 'invalid') {
+        const box = h('div', { class: 'chips' });
+        const draw = (sel) => box.replaceChildren(...['Fake details', 'Spam or test', 'Duplicate', 'Other'].map((r) => h('button', { type: 'button', class: 'chip' + (r === sel ? ' is-on' : ''), text: r, 'aria-pressed': String(r === sel), on: { click: () => { pick.reason = r === pick.reason ? '' : r; draw(pick.reason); } } })));
+        draw(''); extra = [h('span', { class: 'note', text: 'What was wrong? (optional)' }), box];
       }
       const go = () => {
         if (key === 'callback' && !pick.at) return toast('Pick when to call again', true);
@@ -1233,7 +1240,7 @@
     drawStatus();
     return {
       el: h('div', { class: 'outcomes' }, statusLine,
-        can('leads.status') ? (pad.append(h('div', { class: 'outcome__label', text: 'What happened on the call?' }), h('div', { class: 'outcome__grid' }, h('span', { class: 'outcome__group', text: 'Spoke with them' }), buttons.slice(0, 3), h('span', { class: 'outcome__group', text: 'Couldn’t reach them' }), buttons.slice(3)), step), pad) : null),
+        can('leads.status') ? (pad.append(h('div', { class: 'outcome__label', text: 'What happened on the call?' }), h('div', { class: 'outcome__grid' }, h('span', { class: 'outcome__group', text: 'Spoke with them' }), buttons.slice(0, 3), h('span', { class: 'outcome__group', text: 'Couldn’t reach them' }), buttons.slice(3, 5), h('span', { class: 'outcome__group', text: 'Not a real lead' }), buttons.slice(5)), step), pad) : null),
       get status() { return st.status; },
       setLead(l) { st = { ...st, ...l }; drawStatus(); },
       press(i) { if (!pad.hidden) buttons[i]?.click(); },
@@ -1280,14 +1287,7 @@
       try { await api('/admin/visitors/' + c.visitor_id, { method: 'DELETE' }); toast('Visitor data deleted'); close(); route(); } catch (e) { fail(e); }
     }
     const thread = renderThread(c.messages, { goldenById, thumbs, reasons, canSave: can('finetune.manage') });
-    // the chat starts at its last few messages; the rest is one click away
-    const SHOW = 4, early = [...thread.children].slice(0, -SHOW);
-    if (early.length > 1) {
-      early.forEach((el) => el.classList.add('is-early'));
-      thread.classList.add('is-clipped');
-      thread.prepend(h('button', { class: 'thread__more', type: 'button', text: `Show the whole chat (${early.length} earlier messages)`,
-        on: { click: (e) => { thread.classList.remove('is-clipped'); e.currentTarget.remove(); } } }));
-    }
+    // the whole chat is loaded with the conversation and shown in full: no "show more"
     const tabs = h('div', { class: 'ptabs', role: 'tablist' });
     const panel = h('div', { role: 'tabpanel' }, thread);
     if (c.other_conversations > 0) {
@@ -1404,13 +1404,12 @@
     // two panels: the lead (left, scrolls on its own) and the chat (right: the conversation scrolls, the live controls stay at
     // its bottom edge, so writing to the visitor never needs scrolling). Narrow spaces stack them (CSS container query).
     const threadBox = h('div', { class: 'convo__thread' }, panel, typingEl);
-    let pinned = true; // follow new messages while the newest is in view; stop when the person scrolls up to read
+    // a finished chat opens at its first message (read it from the start); a live one opens at the newest and follows it
+    const startAtEnd = live.active.has(id);
+    let pinned = startAtEnd; // follow new messages while the newest is in view; stop when the person scrolls up to read
     threadBox.addEventListener('scroll', () => { pinned = threadBox.scrollHeight - threadBox.scrollTop - threadBox.clientHeight < 80; });
     const toBottom = () => { if (pinned) threadBox.scrollTop = threadBox.scrollHeight; };
-    if (typeof MutationObserver === 'function') new MutationObserver((muts) => {
-      if (muts.some((m) => [...m.removedNodes].some((n) => n.classList?.contains('thread__more')))) { pinned = false; return; } // "Show the whole chat": keep reading from the top
-      toBottom();
-    }).observe(threadBox, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    if (typeof MutationObserver === 'function') new MutationObserver(() => toBottom()).observe(threadBox, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     const foot = h('div', { class: 'convo__foot' }, tk, composer);
     body.classList.add('convo');
     body.replaceChildren(
@@ -1428,7 +1427,7 @@
         threadBox,
         foot),
     );
-    requestAnimationFrame(() => { threadBox.scrollTop = threadBox.scrollHeight; });
+    requestAnimationFrame(() => { threadBox.scrollTop = startAtEnd ? threadBox.scrollHeight : 0; });
   }
 
   // =====================================================================================
@@ -2345,7 +2344,7 @@
     const p = activePanel && activePanel.el.isConnected ? activePanel : null;
     if (e.key === '?' && (p || currentPage() === 'conversations')) { e.preventDefault(); openShortcuts(); return; }
     if (!p) return;
-    if (/^[1-5]$/.test(e.key)) { e.preventDefault(); p.press(Number(e.key) - 1); }
+    if (/^[1-6]$/.test(e.key)) { e.preventDefault(); p.press(Number(e.key) - 1); }
     else if (e.key.toLowerCase() === 'n') { e.preventDefault(); p.note(); }
     else if (e.key.toLowerCase() === 'j') { e.preventDefault(); p.move(1); }
     else if (e.key.toLowerCase() === 'k') { e.preventDefault(); p.move(-1); }

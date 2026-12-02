@@ -50,7 +50,7 @@ create table if not exists leads (
   company text, industry text, need text, team_size text, current_system text,
   product_interest text[],
   demo_requested boolean default false,
-  status text default 'new',        -- new (not called yet) | contacted | call_again | qualified | not_interested
+  status text default 'new',        -- new (not called yet) | contacted | call_again | qualified | not_interested | invalid (not a real lead)
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );

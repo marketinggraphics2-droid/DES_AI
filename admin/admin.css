@@ -16,6 +16,7 @@
   --st-call_again: #8A5A00; --st-call_again-bg: rgba(224, 162, 0, .16);
   --st-qualified: #1D7442; --st-qualified-bg: rgba(31, 122, 69, .11);
   --st-not_interested: #5C5A5B; --st-not_interested-bg: rgba(37, 35, 36, .08);
+  --st-invalid: #9A3412; --st-invalid-bg: rgba(154, 52, 18, .09);
   --r: 12px; --r-sm: 8px;
   --shadow: none;
   --font: "Roboto", system-ui, sans-serif;
@@ -257,6 +258,7 @@ a.attn__item:hover { border-color: var(--brand); }
 .lbadge--call_again { background: var(--st-call_again-bg); color: var(--st-call_again); }
 .lbadge--qualified { background: var(--st-qualified-bg); color: var(--st-qualified); }
 .lbadge--not_interested { background: var(--st-not_interested-bg); color: var(--st-not_interested); }
+.lbadge--invalid { background: var(--st-invalid-bg); color: var(--st-invalid); }
 .flag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--ink-2); white-space: nowrap; line-height: 16px; }
 .flag--warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
 .flag--bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
@@ -894,10 +896,6 @@ a.rrow__title:hover { color: var(--brand-dark); text-decoration: underline; }
 .remark-form.is-open .remark-form__full { display: grid; }
 
 /* chat: the last messages first */
-.thread.is-clipped > .is-early { display: none; }
-.thread__more { all: unset; cursor: pointer; justify-self: center; font-size: 12px; font-weight: 600; color: var(--brand-dark); padding: 4px 10px; border-radius: 6px; }
-.thread__more:hover { background: var(--surface); text-decoration: underline; }
-.thread__more:focus-visible { outline: 2px solid var(--brand); }
 .share-list:empty { display: none; }
 
 /* ---------- call outcomes ---------- */
@@ -1037,8 +1035,9 @@ a.rrow__title:hover { color: var(--brand-dark); text-decoration: underline; }
 @media (min-width: 1280px) { .app.is-fill .convsplit:not(.is-board) { grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); } }
 /* not enough room for two panels: stack them; the chat keeps its own scroll and its controls at the bottom */
 @container (max-width: 720px) {
-  .drawer__body.convo { grid-template-columns: 1fr; overflow: auto; align-content: start; }
-  .convo__lead { overflow: visible; }
+  .drawer__body.convo { display: flex; flex-direction: column; overflow: auto; }
+  .convo__lead { overflow: visible; flex: none; min-height: auto; }
+  .convo__chat { flex: none; }
   .convo__chat { height: min(72vh, 640px); }
 }
 /* outcome buttons fit the panel they are in: as many per row as fit at a readable width, labels never cut */
@@ -1063,3 +1062,74 @@ a.rrow__title:hover { color: var(--brand-dark); text-decoration: underline; }
 .outcome[data-outcome="qualified"]:hover:not([disabled]) { background: rgba(31, 122, 69, .18); border-color: var(--st-qualified); }
 .outcome[data-outcome="no_answer"], .outcome[data-outcome="wrong_number"] { background: var(--surface-2); font-weight: 500; color: var(--ink-2); }
 @media (max-width: 760px) { .outcome__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .outcome { white-space: nowrap; } }
+
+/* ---- Invalid lead: its own row ("Not a real lead"), quiet until chosen ---- */
+.outcome[data-outcome="invalid"] { grid-column: 1 / -1; justify-content: center; background: var(--surface-2); font-weight: 500; color: var(--ink-2); }
+.outcome[data-outcome="invalid"] .ico { color: var(--st-invalid); }
+.outcome[data-outcome="invalid"].is-on { border-color: var(--st-invalid); color: var(--st-invalid); background: var(--st-invalid-bg); }
+
+/* ---------- desktop: every page is exactly one screen high (100dvh); only the page content scrolls ---------- */
+@media (min-width: 761px) {
+  .app { height: 100dvh; min-height: 0; overflow: hidden; }
+  .side { height: 100dvh; }
+  .content { height: 100dvh; min-height: 0; overflow: hidden; }
+  .topbar { flex: none; }
+  .main { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  /* sticky panels now stick to the top of the scrolling page area, not under the top bar */
+  .plist, .subnav { top: 0; }
+  .plist { max-height: calc(100dvh - 110px); }
+  .savebar { bottom: 0; }
+}
+/* grids and long words never push a page wider than the screen */
+.main, .card, .card__body { min-width: 0; }
+.main :where(p, dd, h1, h2, h3, li, td, .kv dd) { overflow-wrap: anywhere; }
+.main :where(img, video, svg, canvas) { max-width: 100%; }
+
+/* ---------- tablets and small laptops (761–1100px): icon sidebar, so the page keeps its width ---------- */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .app, .app.is-collapsed { grid-template-columns: 68px minmax(0, 1fr); }
+  .app .side { padding: 16px 10px; }
+  .app .side__brand { flex-direction: column; padding: 4px 0 12px; }
+  .app .side__brand-text, .app .nav__group, .app .nav button span, .app .side__user-text, .app .side__user-more, .app .side__collapse { display: none; }
+  .app .nav button { justify-content: center; padding: 10px; position: relative; }
+  .app .nav button .count { position: absolute; top: 2px; right: 2px; padding: 0 5px; font-size: 10px; line-height: 16px; }
+  .app .side__user { justify-content: center; }
+  .topbar { padding: 10px 20px; }
+  .main { padding-left: 20px; padding-right: 20px; }
+}
+/* the status pill never pushes past the screen edge: the spend meter goes first */
+.topbar__status { min-width: 0; overflow: hidden; flex-shrink: 1; }
+@media (max-width: 1100px) { .status__budget .mini-meter { display: none; } }
+
+/* ---------- desktop: call result, notes and chat always in view, however narrow the panel ---------- */
+@media (min-width: 761px) {
+  @container (max-width: 720px) {
+    .drawer__body.convo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr); gap: 10px; padding: 10px; overflow: hidden; }
+    .convo__lead { overflow: auto; min-height: 0; }
+    .convo__chat { height: auto; min-height: 0; }
+  }
+  @container (max-width: 520px) {
+    .drawer__body.convo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1.2fr); }
+  }
+}
+@media (min-width: 761px) {
+  /* left column: the call card keeps its size, Notes takes the rest (note box on top, older notes scroll under it) */
+  .convo__lead { display: flex; flex-direction: column; }
+  .convo__lead > * { flex: none; }
+  .convo__lead > .remarks-card { flex: 1 0 190px; display: flex; flex-direction: column; min-height: 190px; }
+  .convo__lead > .remarks-card > .card__body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .convo__lead .remarks-card .remark-form { order: -1; margin-bottom: 10px; }
+  .convo__lead .remarks-card .remarks { flex: 1; min-height: 0; overflow: auto; margin-bottom: 0; }
+  /* narrow panel: tighter call buttons whose labels wrap instead of being cut */
+  @container (max-width: 720px) {
+    .convo__lead .outcome { padding: 7px 8px; gap: 6px; font-size: 12.5px; white-space: normal; line-height: 1.2; min-width: 0; text-align: left; }
+    .convo__lead .outcome[data-outcome="qualified"] { padding: 8px; }
+    .convo__lead .outcome__group { margin-top: 2px; }
+    .convo__lead .remarks-card .card__head { padding-top: 10px; padding-bottom: 10px; }
+  }
+}
+/* short desktop screens: no group labels over the call buttons, so the note box stays in view */
+@media (min-width: 761px) and (max-height: 820px) {
+  .convo__lead .outcome__group { display: none; }
+  .convo__lead .outcome__label { margin-bottom: 6px; }
+}

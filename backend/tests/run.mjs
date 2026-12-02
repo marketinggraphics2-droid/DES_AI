@@ -79,26 +79,27 @@ const health = (await A.req('GET', '/api/health')).json;
 ok('live AI mode (not mock)', health.mock === false, `${health.model} via ${health.gateway}`);
 
 // =====================================================================================
-sec('2. Onboarding API (name + mobile number required, email optional)');
+sec('2. Onboarding API (name + mobile number + email all required)');
 if (want('onboarding')) await guard('onboarding', async () => {
   const id = ident();
   let r = await A.req('POST', '/api/session', { body: { ...A.person(), consent: undefined }, id });
   ok('no consent → refused', r.status === 400 && r.json.error === 'consent_required', r.text);
   for (const [o, code, label] of [[{ name: 'x' }, 'bad_name', 'one-letter name'], [{ name: 'asdf' }, 'fake_name', 'fake name'], [{ phone: '' }, 'phone_required', 'no mobile number'],
-    [{ phone: undefined, contact: uniqueEmail('old') }, 'phone_not_email', 'email only (cached old widget)'], [{ phone: 'telegram @ana_r' }, 'phone_needs_number', 'Telegram username, no number'],
+    [{ phone: undefined, email: undefined, contact: uniqueEmail('old') }, 'phone_not_email', 'email only (cached old widget)'],
+    [{ email: '' }, 'email_required', 'no email'], [{ email: undefined }, 'email_required', 'email left out (old widget / skipping)'], [{ email: 'lea at acme' }, 'bad_email', 'not an email'], [{ phone: 'telegram @ana_r' }, 'phone_needs_number', 'Telegram username, no number'],
     [{ phone: '09123456789' }, 'fake_phone', 'sequential number'], [{ phone: '+63 917 630 4848' }, 'own_phone', "DynamIQ's own number"],
     [{ email: 'test@test.com' }, 'fake_email', 'sample email'], [{ email: 'juan@mailinator.com' }, 'disposable_email', 'throwaway inbox'],
     [{ email: 'juan@nonexistent-domain-zz91x.com' }, 'email_domain', 'domain without mail'], [{ email: 'sales@dynamiqes.com' }, 'own_email', "DynamIQ's own email"]]) {
     r = await A.session(id, o); ok(`${label} → ${code}`, r.status === 400 && r.json?.error === code, r.text);
   }
   r = await A.session(id, { name: "I'm Yuu" });
-  ok('"I\'m Yuu" saved as "Yuu", mobile number only (no email needed)', r.status === 200 && r.json.name === 'Yuu' && r.json.phone_type === 'mobile' && r.json.email === null, r.text);
+  ok('"I\'m Yuu" saved as "Yuu" with mobile number and email', r.status === 200 && r.json.name === 'Yuu' && r.json.phone_type === 'mobile' && /@gmail\.com$/.test(r.json.email || ''), r.text);
   ok('single-word name stored as first name, no last name', r.json?.first_name === 'Yuu' && r.json?.last_name === null, `${r.json?.first_name} / ${r.json?.last_name}`);
   r = await A.session(id, { name: 'Maria Clara de la Cruz' }); ok('full name split: first name + last name', r.json?.first_name === 'Maria' && r.json?.last_name === 'Clara De La Cruz', `${r.json?.first_name} / ${r.json?.last_name}`);
   r = await A.session(id, { phone: await randomMobile('0918'), phone_type: 'viber' }); ok('Viber number keeps its label', r.json?.phone_type === 'viber', r.text);
   r = await A.session(id, { phone: `wechat +86 138 ${String(1000 + Math.floor(Math.random() * 8999))} ${String(1000 + Math.floor(Math.random() * 8999))}` }); ok('WeChat number with country code', r.json?.phone_type === 'wechat', r.text);
   r = await A.session(id, { phone: `02 8${String(Math.floor(Math.random() * 9e6) + 1e6)}` }); ok('PH landline accepted', r.json?.phone_type === 'landline', r.text);
-  r = await A.session(id, { email: `ana.reyes.${Date.now()}@gmail.com` }); ok('optional email kept when given (personal)', r.json?.email_type === 'email' && r.json?.phone_type === 'mobile', r.text);
+  r = await A.session(id, { email: `ana.reyes.${Date.now()}@gmail.com` }); ok('personal email kept with its type', r.json?.email_type === 'email' && r.json?.phone_type === 'mobile', r.text);
   r = await A.session(id, { phone_type: '<script>' }); ok('bogus platform label ignored', r.status === 200 && r.json.phone_type === 'mobile', r.text);
   const same = uniquePhone(); const codes = [];
   for (let i = 0; i < 4; i++) codes.push((await A.session(id, { phone: same })).status);
@@ -109,6 +110,13 @@ if (want('onboarding')) await guard('onboarding', async () => {
   r = await A.req('POST', '/api/session/phone', { token: old.token, id, body: { phone: '+63 917 630 4848' } }); ok("/session/phone: DynamIQ's own number refused", r.json?.error === 'own_phone', r.text);
   const np = uniquePhone();
   r = await A.req('POST', '/api/session/phone', { token: old.token, id, body: { phone: np, phone_type: 'whatsapp' } }); ok('/session/phone: valid number saved with its label', r.status === 200 && r.json.phone_type === 'whatsapp', r.text);
+  // visitors from before emails were required add one through /session/email (same rules, no skipping)
+  for (const [email, code] of [['', 'email_required'], ['lea at acme', 'bad_email'], ['test@test.com', 'fake_email'], ['juan@mailinator.com', 'disposable_email'], ['sales@dynamiqes.com', 'own_email']]) {
+    r = await A.req('POST', '/api/session/email', { token: old.token, id, body: { email } }); ok(`/session/email: ${JSON.stringify(email)} → ${code}`, r.status === 400 && r.json?.error === code, r.text);
+  }
+  const ne = `lea.${Date.now().toString(36)}@gmail.com`;
+  r = await A.req('POST', '/api/session/email', { token: old.token, id, body: { email: ne } }); ok('/session/email: valid email saved', r.status === 200 && r.json.email === ne && r.json.email_type === 'email', r.text);
+  r = await A.req('POST', '/api/session/email', { id, body: { email: ne } }); ok('/session/email: needs a session', r.status === 401, r.text);
 });
 
 // =====================================================================================
@@ -546,7 +554,7 @@ if (want('admin')) await guard('admin', async () => {
     ok('call result saved: ' + st, (await A.req('GET', '/api/admin/leads', { admin: true })).json.find((l) => l.id === signup?.lead_id)?.status === st);
   }
   const counts = (await A.req('GET', '/api/admin/conversation-counts', { admin: true })).json;
-  ok('chip counts per call result', ['uncalled', 'tocall', 'new', 'contacted', 'call_again', 'qualified', 'not_interested'].every((k) => typeof counts[k] === 'number') && !('closed' in counts), JSON.stringify(counts));
+  ok('chip counts per call result', ['uncalled', 'tocall', 'new', 'contacted', 'call_again', 'qualified', 'not_interested', 'invalid'].every((k) => typeof counts[k] === 'number') && !('closed' in counts), JSON.stringify(counts));
   ok('old statuses are refused', (await A.req('PUT', '/api/admin/leads/' + signup?.lead_id, { admin: true, body: { status: 'closed' } })).status === 400);
   let r = await A.req('POST', '/api/admin/shutdown', { raw: false, body: {} });
   ok('remote shutdown without token refused', r.status === 403);
@@ -809,6 +817,12 @@ if (want('remarks')) await guard('remarks', async () => {
     r = await o({ outcome: 'not_interested', reason: 'Price' });
     ok('not interested: status and reason saved, no next call', r.json.lead.status === 'not_interested' && r.json.lead.lost_reason === 'Price' && !r.json.lead.next_action_at);
     await A.req('POST', `/api/admin/conversations/${target.id}/outcome/undo`, { as: 'admin', body: { remark_id: r.json.remark.id, previous: r.json.previous } });
+    const ld0 = (await A.req('GET', '/api/admin/overview?days=7', { as: 'admin' })).json.kpi.leads;
+    r = await o({ outcome: 'invalid', reason: 'Fake details' });
+    ok('invalid: status Invalid, reason saved, no next call, remark says so', r.json.lead.status === 'invalid' && r.json.lead.lost_reason === 'Fake details' && !r.json.lead.next_action_at && /^Invalid lead/.test(r.json.remark.body), r.text);
+    ok('invalid: not counted as a sign-up on the Overview', (await A.req('GET', '/api/admin/overview?days=7', { as: 'admin' })).json.kpi.leads === ld0 - 1, ld0);
+    ok('invalid: not in To call', !(await A.req('GET', '/api/admin/conversations?lead=tocall&limit=500', { as: 'admin' })).json.some((c) => c.id === target.id));
+    await A.req('POST', `/api/admin/conversations/${target.id}/outcome/undo`, { as: 'admin', body: { remark_id: r.json.remark.id, previous: r.json.previous } });
   }
   {
     // live takeover: a team member takes over, DES stays silent, the widget gets their messages, hand back brings DES back
@@ -851,7 +865,7 @@ if (want('access')) await guard('access', async () => {
   let r = await fetch(base + '/admin/', { headers: pub }); ok('admin dashboard page hidden from the internet (404)', r.status === 404, r.status);
   r = await fetch(base + '/api/admin/overview', { headers: { ...pub, authorization: 'Bearer ' + ADMIN } }); ok('admin API hidden from the internet even with the token (404)', r.status === 404, r.status);
   r = await fetch(base + '/admin/'); ok('admin dashboard still works on this computer', r.status === 200, r.status);
-  const body = JSON.stringify({ name: 'Ana Reyes', phone: uniquePhone(), consent: { version: '2026-10-01', method: 'chip' } });
+  const body = JSON.stringify({ name: 'Ana Reyes', phone: uniquePhone(), email: `ana.o${Date.now().toString(36)}@gmail.com`, consent: { version: '2026-10-01', method: 'chip' } });
   r = await fetch(base + '/api/session', { method: 'POST', headers: { ...pub, 'content-type': 'application/json' }, body }); ok('script without a website (no Origin) refused', r.status === 403, r.status);
   r = await fetch(base + '/api/session', { method: 'POST', headers: { ...pub, 'content-type': 'application/json', origin: 'https://evil.example' }, body }); ok('another website refused', r.status === 403, r.status);
   r = await fetch(base + '/api/session', { method: 'POST', headers: { ...pub, 'content-type': 'application/json', origin: 'https://stg-dynamiqescom-staging.kinsta.cloud' }, body }); ok('approved website (staging) allowed', r.status === 200, r.status);
@@ -869,8 +883,8 @@ if (want('access')) await guard('access', async () => {
 
 // =====================================================================================
 sec('11. Widget (simulated browser)');
-async function onboard(W, name, phone) {
-  await W.say('Do you handle BIR CAS?'); await W.chip(/I agree/); await W.say(name); const r = await W.say(phone);
+async function onboard(W, name, phone, email = `${name.toLowerCase().replace(/[^a-z]/g, '')}.${Date.now().toString(36)}@gmail.com`) {
+  await W.say('Do you handle BIR CAS?'); await W.chip(/I agree/); await W.say(name); await W.say(phone); const r = await W.say(email);
   if (/updates/i.test(r)) await W.chip(/No thanks/);
   await W.waitIdle();
 }
@@ -899,7 +913,7 @@ if (want('widget')) await guard('widget', async () => {
   ok('consent: unlocked after "I agree"', !W.input.disabled);
   ok('name step: placeholder + start-over heads-up', /name/i.test(W.input.placeholder) && /start over/i.test(W.bots().at(-1)), W.bots().at(-1));
   r = await W.say('asdf'); ok('fake name refused', /real name/i.test(r));
-  r = await W.say("I'm Lea"); ok('"I\'m Lea" accepted, asks for the mobile number (no email)', /Nice to meet you, Lea/.test(r) && /mobile number/i.test(r) && !/email/i.test(r), r);
+  r = await W.say("I'm Lea"); ok('"I\'m Lea" accepted, asks for the mobile number first', /Nice to meet you, Lea/.test(r) && /mobile number/i.test(r) && !/email/i.test(r), r);
   ok('mobile step: phone keyboard', W.input.getAttribute('inputmode') === 'tel' && /Mobile number/i.test(W.input.placeholder), W.input.placeholder);
   r = await W.say('09123456789'); ok('sequential number refused', /sample or placeholder/i.test(r));
   r = await W.say('skip'); ok('"skip" refused', /doesn.t look like a phone number/i.test(r));
@@ -908,20 +922,26 @@ if (want('widget')) await guard('widget', async () => {
   r = await W.say('+63 917 630 4848'); ok("DynamIQ's own number refused", W.bots().slice(-2).some((b) => /own number/i.test(b)));
   r = await W.say('How much would SAP cost for 10 users?'); ok('question instead of a number → held, asks for the number first', /answer that right after/i.test(r), r);
   const viber = await randomMobile('0918');
-  r = await W.say('viber: ' + viber); ok('Viber number accepted → opt-in question', /updates/i.test(r), r);
-  ok('opt-in: text box locked until Yes / No is tapped', W.input.disabled && /Choose an option/i.test(W.input.placeholder), W.input.placeholder);
-  const n0 = W.bots().length; let locked = false;
-  const watch = setInterval(() => { if (W.input.disabled) locked = true; }, 10);
-  W.$$('.dq-chat__chips button').reverse().find((b) => /No thanks/.test(b.textContent)).click();
-  await until(() => locked && !W.input.disabled && W.bots().length > n0, 40000, 30); clearInterval(watch);
-  ok('text box locked while DES replies, unlocked after', locked && !W.input.disabled, W.input.placeholder);
+  r = await W.say('viber: ' + viber); ok('Viber number accepted → asks for the email (no opt-in yet)', /email address/i.test(r) && !/updates/i.test(r), r);
+  ok('email step: email keyboard', W.input.getAttribute('inputmode') === 'email' && /Email/i.test(W.input.placeholder), W.input.placeholder);
+  r = await W.say('skip'); ok('email: "skip" refused', /doesn.t look like an email/i.test(r), r);
+  r = await W.say('none'); r = await W.say('n/a'); ok('email: 3rd failure → direct contacts, still no skipping', /before I can continue/i.test(r), r);
+  r = await W.say('What does IQ Tax do?'); ok('email: question instead of an email → held, asks for the email first', /answer that right after/i.test(r) && /email address/i.test(r), r);
+  r = await W.say('test@test.com'); ok('email: sample address passes the box but the server refuses it after opt-in', /updates/i.test(r), r);
+  await W.chip(/No thanks/); r = W.bots().at(-1);
+  ok('email: server refusal → back to the email step (sample address)', /sample address/i.test(r) && W.input.getAttribute('inputmode') === 'email', r);
+  const leaEmail = `lea.${Date.now().toString(36)}@gmail.com`;
+  r = await W.say(leaEmail); ok('email accepted → straight on (opt-in not asked twice)', !W.bots().some((b, i, a) => i > a.findIndex((x) => /sample address/i.test(x)) && /occasional updates/i.test(b)), r);
+  const n0 = W.bots().findIndex((b) => /sample address/i.test(b));
+  await until(() => !W.input.disabled && W.bots().slice(n0).some((b) => /Thanks, Lea/.test(b)), 40000, 30);
+  ok('text box unlocked after DES replies', !W.input.disabled, W.input.placeholder);
   // the held question also carries "How much would SAP cost…" (asked during sign-up): the answer is either about
   // BIR CAS or the price guardrail's "free business analysis" reply
   ok('held question answered after onboarding, greeted by name', /Thanks, Lea/.test(W.bots().slice(n0).join(' ')) && /CAS|business analysis/i.test(W.bots().slice(n0).join(' ')), W.bots().slice(n0).join(' | ').slice(0, 200));
   ok('the question asked during sign-up was held and answered too', await until(async () => { const c = (await A.req('GET', '/api/admin/conversations?q=Lea&limit=5', { admin: true })).json[0]; const d = c && (await A.req('GET', `/api/admin/conversations/${c.id}/detail`, { admin: true })).json; return d?.messages.some((m) => m.role === 'user' && m.kind === 'chat' && /BIR CAS/.test(m.content) && /10 users/.test(m.content)); }, 5000));
   ok('header shows "Chatting as Lea"', /Chatting as Lea/.test(W.status()), W.status());
   const stored = JSON.parse(W.w.localStorage.getItem('des:visitor') || '{}');
-  ok('visitor stored with cleaned number + Viber label, no email', stored.phone === '+63' + viber.slice(1) && stored.phone_type === 'viber' && !stored.email, `${stored.phone} ${stored.phone_type}`);
+  ok('visitor stored with cleaned number + Viber label + email', stored.phone === '+63' + viber.slice(1) && stored.phone_type === 'viber' && stored.email === leaEmail, `${stored.phone} ${stored.phone_type} ${stored.email}`);
   ok('AI answer formatted and has thumbs', W.$$('.dq-chat__rich').length > 0 && W.$$('.dq-chat__fb').length > 0);
   // thumbs down → reasons are a required choice (with Skip)
   W.$$('.dq-chat__fb button')[1].click(); await until(() => W.input.disabled && W.$$('.dq-chat__chips button').some((b) => /Skip/.test(b.textContent)), 8000);
@@ -1092,7 +1112,7 @@ if (want('dashboard')) await guard('dashboard', async () => {
   const pItems = await (async () => { P.$('.drawer .menu-btn')?.click(); await sleep(80); const t = P.$$('.pop .menu__item').map((b) => b.textContent); P.$('.pop')?.dispatchEvent(new P.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(50); return t; })();
   ok('drawer More menu: share link and delete visitor data for a superuser', pItems.some((t) => /Create share link/.test(t)) && pItems.some((t) => /Delete this visitor/.test(t)), pItems.join(' | '));
   const ta = P.$('.drawer .remarks-card textarea');
-  ok('drawer has the five call outcomes, Qualified first, and a note box', !!ta && P.$$('.drawer .outcome').map((b) => b.dataset.outcome).join() === 'qualified,callback,not_interested,no_answer,wrong_number');
+  ok('drawer has the six call outcomes, Qualified first, Invalid last, and a note box', !!ta && P.$$('.drawer .outcome').map((b) => b.dataset.outcome).join() === 'qualified,callback,not_interested,no_answer,wrong_number,invalid');
   P.$('.drawer .outcome[data-outcome="no_answer"]').click();
   ok('"No answer" is recorded in one click and shows in the remarks', await until(() => P.$$('.drawer .remark').some((x) => /No answer/.test(x.textContent)), 6000));
   ok('…with the next try and the unanswered call on the status line', await until(() => /Next call/.test(P.$('.drawer .lead-status')?.textContent || '') && /1 unanswered call/.test(P.$('.drawer .lead-status').textContent), 4000), P.$('.drawer .lead-status')?.textContent);

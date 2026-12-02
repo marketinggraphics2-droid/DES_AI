@@ -110,7 +110,7 @@ export function api(base) {
     const events = text.split('\n\n').map((b) => ({ ev: b.match(/^event: (.*)$/m)?.[1], data: b.match(/^data: (.*)$/m)?.[1] })).filter((x) => x.ev).map((x) => ({ ev: x.ev, data: JSON.parse(x.data) }));
     return { status: r.status, events, done: events.find((e) => e.ev === 'done')?.data || null, error: events.find((e) => e.ev === 'error')?.data || null, types: events.filter((e) => e.ev === 'event').map((e) => e.data.type) };
   }
-  const person = (o = {}) => ({ name: 'Ana Reyes', phone: uniquePhone(), consent: { version: '2026-10-01', method: 'chip' }, marketing_opt_in: false, lang: 'en', page_url: 'http://test/', ...o });
+  const person = (o = {}) => ({ name: 'Ana Reyes', phone: uniquePhone(), email: `ana.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}@gmail.com`, consent: { version: '2026-10-01', method: 'chip' }, marketing_opt_in: false, lang: 'en', page_url: 'http://test/', ...o });
   async function session(id, o = {}) { const r = await req('POST', '/api/session', { body: person(o), id }); return { ...r, token: r.json?.token }; }
   return { req, chat, person, session };
 }

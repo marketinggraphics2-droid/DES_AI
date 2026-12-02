@@ -18,7 +18,7 @@ import { addMessage, handBack } from './log.js';
 
 export const adminRouter = Router();
 const GENERAL = 'General'; // approved answers / questions not tied to one product
-const LEAD_STATUSES = ['new', 'contacted', 'call_again', 'qualified', 'not_interested']; // new = not called yet; contacted = spoke with them; qualified is set by hand
+const LEAD_STATUSES = ['new', 'contacted', 'call_again', 'qualified', 'not_interested', 'invalid']; // new = not called yet; contacted = spoke with them; invalid = not a real lead (fake details, spam, test)
 
 // conversations of the same person as visitor $2: same visitor row, same phone (person_key), or same email on another sign-up
 const SAME_PERSON = `(c.visitor_id = $2 or exists (select 1 from visitors me where me.id = $2 and ((me.person_key is not null and v.person_key = me.person_key) or (me.email_hash is not null and v.email_hash = me.email_hash))))`;
@@ -49,7 +49,7 @@ adminRouter.get('/overview', wrap(async (req, res) => {
       (select count(*) from conversations where turns > 0 and started_at > ${since})::int conversations,
       (select count(distinct visitor_id) from conversations where turns > 0 and started_at > ${since})::int visitors,
       (select count(*) from messages where role='user' and created_at > ${since})::int questions,
-      (select count(*) from leads where created_at > ${since})::int leads,
+      (select count(*) from leads where created_at > ${since} and status <> 'invalid')::int leads,
       (select count(*) from leads where qualified_at > ${since})::int qualified,
       (select count(*) from leads where demo_requested and updated_at > ${since})::int demos,
       (select count(*) from messages where role='assistant' and blocked_reason is not null and created_at > ${since})::int blocked,
@@ -64,7 +64,7 @@ adminRouter.get('/overview', wrap(async (req, res) => {
   const daily = (await q(`select to_char(g.day, 'YYYY-MM-DD') as day,
       (select count(*) from conversations c where c.turns > 0 and c.started_at::date = g.day)::int conversations,
       (select count(*) from messages m where m.role='user' and m.created_at::date = g.day)::int questions,
-      (select count(*) from leads l where l.created_at::date = g.day)::int leads,
+      (select count(*) from leads l where l.created_at::date = g.day and l.status <> 'invalid')::int leads,
       coalesce((select cost_usd from usage_daily u where u.day = g.day), 0)::float cost
     from (select generate_series(current_date - ($1::int - 1), current_date, interval '1 day')::date as day) g order by g.day`, [d])).rows;
 
@@ -137,7 +137,7 @@ adminRouter.get('/conversation-counts', wrap(async (req, res) => {
       count(*) filter (where l.status = 'new' and not exists(select 1 from remarks r where r.conversation_id=c.id))::int uncalled,
       count(*) filter (where ${TO_CALL})::int tocall,
       count(*) filter (where l.status='new')::int new, count(*) filter (where l.status='contacted')::int contacted, count(*) filter (where l.status='call_again')::int call_again,
-      count(*) filter (where l.status='qualified')::int qualified, count(*) filter (where l.status='not_interested')::int not_interested
+      count(*) filter (where l.status='qualified')::int qualified, count(*) filter (where l.status='not_interested')::int not_interested, count(*) filter (where l.status='invalid')::int invalid
     from conversations c join visitors v on v.id=c.visitor_id left join leads l on l.conversation_id=c.id
     where ${CONV_WHERE}`, [f.status, f.search, f.product, f.all, f.days, null])).rows[0];
   res.json(r);
@@ -183,6 +183,7 @@ const OUTCOMES = {
   not_interested: { label: 'Not interested', status: 'not_interested' },
   no_answer: { label: 'No answer', status: 'call_again', attempt: true },
   wrong_number: { label: 'Wrong number', status: 'not_interested' },
+  invalid: { label: 'Invalid', status: 'invalid' }, // not a real lead: fake details, spam, a test
 };
 const MAX_ATTEMPTS = 5; // after this many unanswered calls the lead is set aside as unreachable
 const MANILA = 8 * 3600e3; // UTC+8, no daylight saving
@@ -213,11 +214,13 @@ adminRouter.post('/conversations/:id/outcome', wrap(async (req, res) => {
   } else if (key === 'callback') next = at;
   else if (key === 'not_interested') lost = reason || 'not interested';
   else if (key === 'wrong_number') lost = 'wrong number';
+  else if (key === 'invalid') lost = reason || 'invalid lead';
   const when = next ? manilaTime.format(next) : null;
   const what = key === 'no_answer' ? (lost ? `No answer (${attempts} calls): set aside as unreachable` : `No answer (call ${attempts}). Next try ${when}`)
     : key === 'callback' ? `Call again ${when}`
     : key === 'qualified' ? 'Qualified'
-    : key === 'not_interested' ? `Not interested${reason ? ` (${reason})` : ''}` : 'Wrong number';
+    : key === 'not_interested' ? `Not interested${reason ? ` (${reason})` : ''}`
+    : key === 'invalid' ? `Invalid lead${reason ? ` (${reason})` : ''}` : 'Wrong number';
   const body = note ? `${what}. ${note}` : what;
   const r = (await q(`insert into remarks(conversation_id, user_id, user_email, user_name, body, outcome) values($1,$2,$3,$4,$5,$6)
     returning id, user_id, user_email, user_name, body, outcome, created_at`, [req.params.id, req.user.id, req.user.email, req.user.name || null, body, key])).rows[0];
@@ -301,7 +304,7 @@ adminRouter.put('/leads/:id', wrap(async (req, res) => {
   if (!LEAD_STATUSES.includes(status)) return res.status(400).json({ error: 'bad_status' });
   // when the lead comes back to "To call": contacted in 2 working days; call again right away; the others not at all
   const next = status === 'contacted' ? workingMorning(Date.now(), 2) : null;
-  const l = (await q(`update leads set status=$2, next_action_at=$3, lost_reason = case when $2 = 'not_interested' then lost_reason end, qualified_at = ${QUALIFIED_AT}, updated_at=now()
+  const l = (await q(`update leads set status=$2, next_action_at=$3, lost_reason = case when $2 in ('not_interested', 'invalid') then lost_reason end, qualified_at = ${QUALIFIED_AT}, updated_at=now()
     where id=$1 returning *`, [req.params.id, status, next])).rows[0];
   if (l) publish('lead.update', { id: req.params.id, conversation_id: l.conversation_id, status, next_action_at: l.next_action_at });
   res.json({ ok: true, lead: l || null });

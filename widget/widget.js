@@ -27,13 +27,13 @@
   // ---------- copy (EN / FIL) ----------
   const T = {
     en: {
-      intro: `Happy to help with that! Before I answer, a quick formality: I'll collect your name and mobile number so our team can follow up. By continuing you agree to our <a href="${CFG.privacyUrl}" target="_blank" rel="noopener">Privacy Notice</a>.<small>We never ask for passwords, IDs or payment details.</small>`,
+      intro: `Happy to help with that! Before I answer, a quick formality: I'll collect your name, mobile number and email so our team can follow up. By continuing you agree to our <a href="${CFG.privacyUrl}" target="_blank" rel="noopener">Privacy Notice</a>.<small>We never ask for passwords, IDs or payment details.</small>`,
       agree: 'I agree ✓', readNotice: 'Read the Privacy Notice',
       notYet: "No problem — tap <b>I agree</b> when you're ready. You can also browse our <a href=\"https://dynamiqes.com/products/\" target=\"_blank\" rel=\"noopener\">Products page</a> meanwhile.",
-      askName: 'Great, thanks. What\'s your full name?<small>The chat starts once I have your name and mobile number. If you leave, reload the page or don\'t reply for 5 minutes before then, it will start over.</small>',
+      askName: 'Great, thanks. What\'s your full name?<small>The chat starts once I have your name, mobile number and email. If you leave, reload the page or don\'t reply for 5 minutes before then, it will start over.</small>',
       onboardWarn: (what) => `Still there? I just need your ${what} to continue. <b>This chat will start over in 1 minute</b> if I don't hear from you.`,
-      onboardWhat: { consent: 'OK to the privacy notice', name: 'name', phone: 'mobile number', optin: 'answer on updates' },
-      onboardReset: 'This chat started over because I didn\'t get your name and mobile number in time. Ask your question again whenever you\'re ready.',
+      onboardWhat: { consent: 'OK to the privacy notice', name: 'name', phone: 'mobile number', email: 'email address', optin: 'answer on updates' },
+      onboardReset: 'This chat started over because I didn\'t get your name, mobile number and email in time. Ask your question again whenever you\'re ready.',
       nameFirst: "I'll get to that right after — may I have your name first?",
       badName: 'Just your name, please (letters only).',
       badNameFake: "Please share your real name so our team knows who they're talking to.",
@@ -46,6 +46,16 @@
       ownPhone: 'That\'s DynamIQ\'s own number. Please share yours so our team can reach you.',
       needPhone: `I need your mobile number before I can continue. If you'd rather not share it here, contact us directly at <a href="${CFG.salesPhoneHref}">${CFG.salesPhone}</a> or <a href="mailto:${CFG.salesEmail}">${CFG.salesEmail}</a>.`,
       needPhoneReturning: (n) => `Welcome back, ${n}! Before we continue, what\'s your <b>mobile number</b>, so our team can reach you?`,
+      askEmail: (n) => `Thanks, ${n}. And your <b>email address</b>? Our team sends the details there.`,
+      emailFirst: 'I\'ll answer that right after. What\'s your <b>email address</b>?',
+      badEmail: 'That doesn\'t look like an email address. Please type it like <b>ana@company.com</b>.',
+      fakeEmail: 'That looks like a sample address. Please share your real email so our team can reach you.',
+      disposableEmail: 'That\'s a temporary inbox. Please use an email you check, so our team can reach you.',
+      emailDomain: 'That email domain can\'t receive mail. Please check the spelling.',
+      ownEmail: 'That\'s DynamIQ\'s own email. Please share yours so our team can reach you.',
+      needEmail: `I need your email address before I can continue. If you'd rather not share it here, contact us directly at <a href="${CFG.salesPhoneHref}">${CFG.salesPhone}</a>.`,
+      needEmailReturning: (n) => `Welcome back, ${n}! Before we continue, what\'s your <b>email address</b>, so our team can reach you?`,
+      phEmail: 'Email address…',
       continueAs: (n, p) => `Welcome back! Continue as <b>${n}</b> · ${p}?`, itsMe: 'Yes, that\'s me', notMe: 'Not me',
       tooMany: `We've had several chats from this device or contact today. Please reach us directly at <a href="${CFG.salesPhoneHref}">${CFG.salesPhone}</a> or <a href="mailto:${CFG.salesEmail}">${CFG.salesEmail}</a>.`,
       phName: 'Type your full name…', phPhone: 'Mobile number…', phMsg: 'Type your message…', replying: 'DES is replying…', chatEnded: 'This chat has ended', pickOption: 'Choose an option above…', skip: 'Skip',
@@ -76,13 +86,13 @@
       chips: ['Book a free demo', 'Which product fits my business?', 'BIR CAS compliance', 'Talk to a consultant']
     },
     fil: {
-      intro: `Sige, tutulungan kita diyan! Bago ako sumagot, kukunin ko lang ang pangalan at mobile number mo para maka-follow up ang team namin. Sa pagpapatuloy, sumasang-ayon ka sa aming <a href="${CFG.privacyUrl}" target="_blank" rel="noopener">Privacy Notice</a>.<small>Hindi kami humihingi ng password, ID o payment details.</small>`,
+      intro: `Sige, tutulungan kita diyan! Bago ako sumagot, kukunin ko lang ang pangalan, mobile number at email mo para maka-follow up ang team namin. Sa pagpapatuloy, sumasang-ayon ka sa aming <a href="${CFG.privacyUrl}" target="_blank" rel="noopener">Privacy Notice</a>.<small>Hindi kami humihingi ng password, ID o payment details.</small>`,
       agree: 'Sang-ayon ako ✓', readNotice: 'Basahin ang Privacy Notice',
       notYet: 'Walang problema — i-tap lang ang <b>Sang-ayon ako</b> kapag handa ka na.',
-      askName: 'Salamat! Ano ang buong pangalan mo?<small>Magsisimula ang chat kapag nakuha ko na ang pangalan at mobile number mo. Kung aalis ka, magre-reload, o hindi sasagot nang 5 minuto bago noon, magsisimula ulit ang chat.</small>',
+      askName: 'Salamat! Ano ang buong pangalan mo?<small>Magsisimula ang chat kapag nakuha ko na ang pangalan, mobile number at email mo. Kung aalis ka, magre-reload, o hindi sasagot nang 5 minuto bago noon, magsisimula ulit ang chat.</small>',
       onboardWarn: (what) => `Nandiyan ka pa ba? Kailangan ko lang ang ${what} mo para magpatuloy. <b>Magsisimula ulit ang chat sa loob ng 1 minuto</b> kung walang sagot.`,
-      onboardWhat: { consent: 'pagsang-ayon sa privacy notice', name: 'pangalan', phone: 'mobile number', optin: 'sagot tungkol sa updates' },
-      onboardReset: 'Nagsimula ulit ang chat dahil hindi ko nakuha ang pangalan at mobile number mo sa oras. Itanong mo ulit kapag handa ka na.',
+      onboardWhat: { consent: 'pagsang-ayon sa privacy notice', name: 'pangalan', phone: 'mobile number', email: 'email', optin: 'sagot tungkol sa updates' },
+      onboardReset: 'Nagsimula ulit ang chat dahil hindi ko nakuha ang pangalan, mobile number at email mo sa oras. Itanong mo ulit kapag handa ka na.',
       nameFirst: 'Sasagutin ko \'yan pagkatapos — pwede bang malaman muna ang pangalan mo?',
       badName: 'Pangalan mo lang po (letra lang).',
       badNameFake: 'Pakibigay po ang tunay mong pangalan para alam ng team kung sino ang kausap nila.',
@@ -95,6 +105,16 @@
       ownPhone: 'Number po ng DynamIQ \'yan. Pakibigay ang sa \'yo para makontak ka ng team namin.',
       needPhone: `Kailangan ko ang mobile number mo bago tayo magpatuloy. Kung ayaw mong ibahagi dito, kontakin kami sa <a href="${CFG.salesPhoneHref}">${CFG.salesPhone}</a> o <a href="mailto:${CFG.salesEmail}">${CFG.salesEmail}</a>.`,
       needPhoneReturning: (n) => `Welcome back, ${n}! Bago tayo magpatuloy, ano ang <b>mobile number</b> mo para makontak ka ng team namin?`,
+      askEmail: (n) => `Salamat, ${n}. At ang <b>email address</b> mo? Doon ipapadala ng team namin ang detalye.`,
+      emailFirst: 'Sasagutin ko \'yan pagkatapos. Ano ang <b>email address</b> mo?',
+      badEmail: 'Parang hindi email address \'yan. Pakitype gaya ng <b>ana@company.com</b>.',
+      fakeEmail: 'Mukhang sample na email \'yan. Pakibigay ang totoong email mo para makontak ka ng team.',
+      disposableEmail: 'Pansamantalang inbox \'yan. Pakigamit ang email na tinitingnan mo para makontak ka ng team.',
+      emailDomain: 'Hindi nakakatanggap ng email ang domain na \'yan. Pakisuri ang spelling.',
+      ownEmail: 'Email po ng DynamIQ \'yan. Pakibigay ang sa \'yo para makontak ka ng team namin.',
+      needEmail: `Kailangan ko ang email address mo bago tayo magpatuloy. Kung ayaw mong ibahagi dito, kontakin kami sa <a href="${CFG.salesPhoneHref}">${CFG.salesPhone}</a>.`,
+      needEmailReturning: (n) => `Welcome back, ${n}! Bago tayo magpatuloy, ano ang <b>email address</b> mo para makontak ka ng team namin?`,
+      phEmail: 'Email address…',
       continueAs: (n, p) => `Welcome back! Magpatuloy bilang <b>${n}</b> · ${p}?`, itsMe: 'Oo, ako ito', notMe: 'Hindi ako',
       tooMany: `Marami nang chat mula sa device o contact na ito ngayong araw. Kontakin kami sa <a href="${CFG.salesPhoneHref}">${CFG.salesPhone}</a> o <a href="mailto:${CFG.salesEmail}">${CFG.salesEmail}</a>.`,
       phName: 'I-type ang buong pangalan mo…', phPhone: 'Mobile number…', phMsg: 'Mag-type ng mensahe…', replying: 'Sumasagot si DES…', chatEnded: 'Tapos na ang chat na ito', pickOption: 'Pumili sa mga opsyon sa itaas…', skip: 'Laktawan',
@@ -125,7 +145,7 @@
       chips: ['Mag-book ng free demo', 'Aling product ang bagay sa akin?', 'BIR CAS compliance', 'Kausapin ang consultant']
     }
   };
-  const NOTICE = `<strong>Privacy Notice — DES, DynamIQ Website Assistant</strong>DynamIQ Enterprise Solutions Inc. collects your name and mobile number (and your email address only if you give it, e.g. when booking a demo), together with the messages you send in this chat, so we can answer your inquiry and have a member of our team follow up. We process this under the Data Privacy Act of 2012 (RA 10173), its IRR and NPC issuances, based on your consent and our legitimate interest in responding to inquiries. Your details are shared only with our sales and support staff and the providers that host this chat. We keep your information for as long as needed to handle your inquiry and up to 12 months afterwards, unless the law requires longer. You may withdraw consent or ask to access, correct or delete your data by emailing <a href="mailto:sales@dynamiqes.com">sales@dynamiqes.com</a>. Please do not share passwords, financial details, TIN or other sensitive information here. <a href="${CFG.privacyUrl}" target="_blank" rel="noopener">Full Privacy Policy →</a>`;
+  const NOTICE = `<strong>Privacy Notice — DES, DynamIQ Website Assistant</strong>DynamIQ Enterprise Solutions Inc. collects your name, mobile number and email address, together with the messages you send in this chat, so we can answer your inquiry and have a member of our team follow up. We process this under the Data Privacy Act of 2012 (RA 10173), its IRR and NPC issuances, based on your consent and our legitimate interest in responding to inquiries. Your details are shared only with our sales and support staff and the providers that host this chat. We keep your information for as long as needed to handle your inquiry and up to 12 months afterwards, unless the law requires longer. You may withdraw consent or ask to access, correct or delete your data by emailing <a href="mailto:sales@dynamiqes.com">sales@dynamiqes.com</a>. Please do not share passwords, financial details, TIN or other sensitive information here. <a href="${CFG.privacyUrl}" target="_blank" rel="noopener">Full Privacy Policy →</a>`;
 
   // ---------- helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
@@ -209,6 +229,14 @@
   }
   // server / widget error code -> copy key
   const PHONE_MSG = { phone_required: 'badPhone', bad_phone: 'badPhone', phone_not_email: 'phoneNotEmail', phone_needs_number: 'phoneNeedsNumber', fake_phone: 'fakePhone', own_phone: 'ownPhone' };
+  /** Required email: one address, nothing else (the server also checks fake, disposable and mail-less domains). */
+  function checkEmail(raw) {
+    const v = String(raw || '').trim().replace(/^mailto:/i, '').toLowerCase();
+    if (!v) return { ok: false, code: 'email_required' };
+    if (!/^[^\s@,;<>"']+@[^\s@,;<>"']+\.[a-z]{2,}$/i.test(v)) return { ok: false, code: 'bad_email' };
+    return { ok: true, value: v };
+  }
+  const EMAIL_MSG = { email_required: 'badEmail', bad_email: 'badEmail', fake_email: 'fakeEmail', disposable_email: 'disposableEmail', email_domain: 'emailDomain', own_email: 'ownEmail' };
   /** +639171234567 -> 0917•••4567 (shown on "Continue as…") */
   const maskPhone = (p) => { const d = String(p || '').replace(/\D/g, ''); const local = d.startsWith('63') ? '0' + d.slice(2) : '+' + d; return local.slice(0, 4) + '•••' + local.slice(-4); };
   const store = {
@@ -234,6 +262,7 @@
     if (!r.ok) {
       const e = new Error('api ' + r.status); try { e.body = await r.json(); } catch { }
       if (r.status === 401 && e.body?.error === 'phone_required') e.phoneRequired = true; // signed up before mobile numbers were required: ask for one, keep the session
+      else if (r.status === 401 && e.body?.error === 'email_required') e.emailRequired = true; // signed up before emails were required: ask for one
       else if (r.status === 401 && path !== '/session') { token = null; store.del('token'); e.sessionGone = true; } // expired or unknown session
       throw e;
     }
@@ -270,15 +299,16 @@
   const realApi = {
     async session(v) {
       const transcript = outbox.slice(0, 40);
-      const j = await http('/session', { name: v.name, phone: v.phone, phone_type: v.phone_type, consent: v.consent, marketing_opt_in: v.marketing_opt_in, lang: S.lang, page_url: location.href, turnstile: window.__turnstileToken || null, transcript });
+      const j = await http('/session', { name: v.name, phone: v.phone, phone_type: v.phone_type, email: v.email, consent: v.consent, marketing_opt_in: v.marketing_opt_in, lang: S.lang, page_url: location.href, turnstile: window.__turnstileToken || null, transcript });
       outbox.length = 0; // stored with the session (anything past 40 bubbles is dropped)
       token = j.token; store.set('token', token); data.conversation.id = j.session_id; emit('session.create', { visitor: v, session_id: j.session_id }); return j;
     },
     async resume() {
       try { const j = await http('/session/resume', { lang: S.lang }); token = j.token; store.set('token', token); data.conversation.id = j.session_id; return true; }
-      catch (e) { if (e.phoneRequired) return 'phone'; token = null; store.del('token'); return false; }
+      catch (e) { if (e.phoneRequired) return 'phone'; if (e.emailRequired) return 'email'; token = null; store.del('token'); return false; }
     },
     async addPhone(p) { return http('/session/phone', { phone: p.value, phone_type: p.type }); },
+    async addEmail(e) { return http('/session/email', { email: e }); },
     async chat(msg, { held, prefix, signal } = {}) {
       await flushLog();
       const res = await http('/chat', { message: msg, ...(held ? { held: true, prefix } : {}) }, { stream: true, signal });
@@ -364,10 +394,10 @@
   input.placeholder = 'Type your message…';
   function updatePlaceholder() {
     if (S.busy || S.awaitChoice) return;
-    const ph = S.step === 'phone' || S.step === 'phone_only';
-    input.placeholder = S.step === 'name' ? S.t.phName : ph ? S.t.phPhone : S.t.phMsg;
-    input.setAttribute('inputmode', ph ? 'tel' : 'text');
-    input.setAttribute('autocomplete', S.step === 'name' ? 'name' : ph ? 'tel' : 'off');
+    const ph = S.step === 'phone' || S.step === 'phone_only', em = S.step === 'email' || S.step === 'email_only';
+    input.placeholder = S.step === 'name' ? S.t.phName : ph ? S.t.phPhone : em ? S.t.phEmail : S.t.phMsg;
+    input.setAttribute('inputmode', ph ? 'tel' : em ? 'email' : 'text');
+    input.setAttribute('autocomplete', S.step === 'name' ? 'name' : ph ? 'tel' : em ? 'email' : 'off');
   }
   /** DES ended the chat (repeated off-topic / abuse): keep the composer locked. "Not you? Start over" resets. */
   function untilText(iso) {
@@ -472,7 +502,7 @@
 
   // ---------- onboarding (scripted, no LLM) ----------
   // No name / contact within CFG.onboardTimeoutMs -> warn 1 min before, then start over (and say so).
-  const ONBOARD_STEPS = ['consent', 'name', 'phone', 'optin'];
+  const ONBOARD_STEPS = ['consent', 'name', 'phone', 'email', 'optin'];
   function clearOnboardTimer() { clearTimeout(S.obWarn); clearTimeout(S.obReset); }
   function armOnboardTimer() {
     clearOnboardTimer();
@@ -509,7 +539,15 @@
       const p = checkPhone(text);
       if (!p.ok && p.code === 'bad_phone' && isQuestion(text)) { holdToo(text); return addBot(t.phoneFirst); } // a question, not a number: hold it
       if (!p.ok) return phoneProblem(p.code);
-      return S.step === 'phone_only' ? returningPhone(p) : finishOnboarding(p);
+      if (S.step === 'phone_only') return returningPhone(p);
+      S.tmpPhone = p; S.step = 'email'; S.emailTries = 0; updatePlaceholder(); return addBot(t.askEmail(esc(S.tmpName.split(' ')[0])));
+    }
+    if (S.step === 'email' || S.step === 'email_only') {
+      const v = text.trim();
+      if (!v.includes('@') && isQuestion(v)) { holdToo(v); return addBot(t.emailFirst); } // a question, not an email: hold it
+      const e = checkEmail(v);
+      if (!e.ok) return emailProblem(e.code);
+      return S.step === 'email_only' ? returningEmail(e.value) : finishOnboarding(S.tmpPhone, e.value);
     }
     if (S.step === 'optin') return finishOptIn(false); // free text = skip
   }
@@ -521,6 +559,24 @@
     const t = S.t; S.phoneTries++;
     await addBot(t[PHONE_MSG[code] || 'badPhone']);
     if (S.phoneTries >= 3 && S.phoneTries % 3 === 0) await addBot(t.needPhone, { time: false });
+  }
+  /** Bad email: explain, and after every 3 tries point to direct contact details. There is no way to skip. */
+  async function emailProblem(code) {
+    const t = S.t; S.emailTries = (S.emailTries || 0) + 1;
+    await addBot(t[EMAIL_MSG[code] || 'badEmail']);
+    if (S.emailTries >= 3 && S.emailTries % 3 === 0) await addBot(t.needEmail, { time: false });
+  }
+  /** Visitor from before emails were required: add one, then carry on with the same session. */
+  async function returningEmail(email) {
+    setBusy(true);
+    try { await api.addEmail(email); }
+    catch (e) { setBusy(false); const code = e.body?.error || ''; if (code === 'chat_ended') { await addBot(S.t.endedNotice(untilText(e.body?.until))); return endChat(e.body?.until); } return emailProblem(EMAIL_MSG[code] ? code : 'bad_email'); }
+    data.visitor.email = email; store.set('visitor', { ...data.visitor, saved_at: Date.now() });
+    await realApi.resume();
+    S.step = 'done'; setStatus(); setBusy(false);
+    const held = S.held; S.held = null;
+    if (held) return answer(held, S.t.thanksGo(esc(data.visitor.first)), true);
+    return addBot(S.t.what, { chips: S.t.chips.map(l => ({ label: l, sends: true, on: (lab) => send(lab) })) });
   }
   /** Visitor from before mobile numbers were required: add one, then carry on with the same session. */
   async function returningPhone(p) {
@@ -534,16 +590,18 @@
     if (held) return answer(held, S.t.thanksGo(esc(data.visitor.first)), true);
     return addBot(S.t.what, { chips: S.t.chips.map(l => ({ label: l, sends: true, on: (lab) => send(lab) })) });
   }
-  async function finishOnboarding(p) {
-    if (S.step !== 'phone') return;
+  async function finishOnboarding(p, email) {
+    if (S.step !== 'email' || !p || !email) return;
     const parts = S.tmpName.split(' ');
-    data.visitor = { name: S.tmpName, first: parts[0], last: parts.slice(1).join(' ') || null, phone: p.value, phone_type: p.type, consent: S.consent, marketing_opt_in: false, page_url: location.href, created_at: new Date().toISOString() };
+    data.visitor = { name: S.tmpName, first: parts[0], last: parts.slice(1).join(' ') || null, phone: p.value, phone_type: p.type, email, consent: S.consent, marketing_opt_in: false, page_url: location.href, created_at: new Date().toISOString() };
+    if (S.optAnswer != null) return finishOptIn(S.optAnswer); // already answered (sent back to fix the number or email)
     if (CFG.askMarketingOptIn) { S.step = 'optin'; armOnboardTimer(); return addBot(S.t.optIn, { lock: true, chips: [{ label: S.t.optYes, cls: 'is-primary', on: () => finishOptIn(true) }, { label: S.t.optNo, cls: 'is-quiet', on: () => finishOptIn(false) }], chipsCls: 'is-inline' }); }
     return finishOptIn(false);
   }
   async function finishOptIn(yes) {
     if (!data.visitor || !data.visitor.phone) { S.step = 'phone'; updatePlaceholder(); return phoneProblem('phone_required'); }
-    data.visitor.marketing_opt_in = !!yes;
+    if (!data.visitor.email) { S.step = 'email'; updatePlaceholder(); return emailProblem('email_required'); }
+    data.visitor.marketing_opt_in = !!yes; S.optAnswer = !!yes;
     clearOnboardTimer();
     setBusy(true);
     let j;
@@ -553,6 +611,7 @@
       const code = e.body?.error || '';
       if (code === 'bad_name' || code === 'fake_name') { data.visitor = null; S.step = 'name'; updatePlaceholder(); return addBot(code === 'fake_name' ? S.t.badNameFake : S.t.badName); }
       if (PHONE_MSG[code]) { data.visitor = null; S.step = 'phone'; updatePlaceholder(); return phoneProblem(code); }
+      if (EMAIL_MSG[code]) { data.visitor = null; S.step = 'email'; updatePlaceholder(); return emailProblem(code); }
       if (code === 'too_many_sessions') { data.visitor = null; return addBot(S.t.tooMany); }
       if (code === 'chat_ended') { data.visitor = null; await addBot(S.t.endedNotice(untilText(e.body?.until))); return endChat(e.body?.until); }
       emit('error', { message: 'session: ' + (code || e.message) });
@@ -588,6 +647,7 @@
     } catch (e) {
       emit('error', { message: String(e.message || e) });
       if (e.phoneRequired) { setBusy(false); S.held = text; return askReturningPhone(); }
+      if (e.emailRequired) { setBusy(false); S.held = text; return askReturningEmail(); }
       if (e.sessionGone) { // session expired or no longer on the server: start over instead of showing an error
         setBusy(false);
         return reset({ notice: S.lang === 'fil' ? 'Nag-expire na ang session mo. Magsimula tayo ulit.' : 'Your chat session expired. Let\'s start again.' });
@@ -644,7 +704,7 @@
     if (S.pending) { addUser(text); const p = S.pending; S.pending = null; return p(text); }
     if (S.step === 'idle') { if (data.visitor && !S.confirming) { S.step = 'done'; addUser(text, { log: false }); return answer(text); } if (S.confirming) { addUser(text, { log: false }); S.held = text; return; } addUser(text, { held: true }); return startOnboarding(text); }
     // contact details live only in the visitor record: the log gets a stand-in
-    if (S.step !== 'done') { addUser(text, { log: (S.step === 'phone' || S.step === 'phone_only') && !isQuestion(text) ? '[phone]' : true }); return onboardingInput(text); }
+    if (S.step !== 'done') { addUser(text, { log: (S.step === 'phone' || S.step === 'phone_only') && !isQuestion(text) ? '[phone]' : (S.step === 'email' || S.step === 'email_only') && !isQuestion(text) ? '[email]' : true }); return onboardingInput(text); }
     if (BYE.test(text) && !S.surveyDone) { addUser(text); return survey('goodbye'); }
     addUser(text, { log: false });
     return answer(text);
@@ -671,17 +731,19 @@
     clearOnboardTimer();
     await flushLog(); outbox.length = 0; // what was already said stays with the old session
     if (banActive()) { addBot(S.t.endedNotice(untilText(banActive())), { time: false }); return endChat(banActive()); }
-    store.del('visitor'); data.visitor = null; S.step = 'idle'; S.held = null; S.ended = false; S.awaitChoice = false; root.classList.remove('is-ended'); input.disabled = false; sendBtn.disabled = false; S.surveyDone = false; S.surveyOpen = false; S.botAnswers = 0; S.phoneTries = 0; S.confirming = false; S.needPhone = false;
+    store.del('visitor'); data.visitor = null; S.step = 'idle'; S.held = null; S.ended = false; S.awaitChoice = false; root.classList.remove('is-ended'); input.disabled = false; sendBtn.disabled = false; S.surveyDone = false; S.surveyOpen = false; S.botAnswers = 0; S.phoneTries = 0; S.confirming = false; S.needPhone = false; S.needEmail = false; S.emailTries = 0; S.tmpPhone = null; S.optAnswer = null;
     updatePlaceholder();
     body.innerHTML = ''; body.append(el('p', 'dq-chat__day', 'Today')); setStatus(); emit('reset', {});
     if (opts.notice) await addBot(opts.notice, { time: false });
     greet();
   }
+  async function askReturningEmail() { S.needEmail = false; S.step = 'email_only'; updatePlaceholder(); await addBot(S.t.needEmailReturning(esc(data.visitor.first))); }
   async function askReturningPhone() { S.needPhone = false; S.step = 'phone_only'; updatePlaceholder(); await addBot(S.t.needPhoneReturning(esc(data.visitor.first))); }
   async function greet() {
     const t = S.t;
     if (banActive()) { await addBot(t.endedNotice(untilText(banActive())), { time: false }); return endChat(banActive()); }
     if (data.visitor && S.needPhone) return askReturningPhone();
+    if (data.visitor && S.needEmail) return askReturningEmail();
     if (data.visitor) {
       // same device within 30 days: one tap instead of signing up again; "Not me" runs the full sign-up
       S.confirming = true;
@@ -706,8 +768,10 @@
   const saved = store.get('visitor');
   if (saved && Date.now() - saved.saved_at < CFG.rememberDays * 864e5 && saved.consent?.version === CFG.consentVersion) {
     data.visitor = saved;
-    const resumed = apiBase && token ? await realApi.resume() : false;
+    if (!apiBase && (!saved.phone || !saved.email)) data.visitor = null; // demo mode: a saved visitor without both signs up again
+    const resumed = !data.visitor ? false : apiBase && token ? await realApi.resume() : false;
     if (resumed === 'phone') S.needPhone = true; // signed up before mobile numbers were required: ask for one first
+    else if (resumed === 'email') S.needEmail = true; // signed up before emails were required: ask for one first
     else if (apiBase && !resumed) { data.visitor = null; store.del('visitor'); } // token expired or missing → sign up again
   }
   setStatus();
