@@ -35,9 +35,29 @@ droplet:  cloudflared (systemd) ──> 127.0.0.1:8787 ──> Docker: api (Node
 2. `ssh root@<server-ip>`
 3. If SSH times out, the droplet is up but your network is being cut off. This has happened from the office network after several connections in a row. Use the **DigitalOcean web console** instead: Droplet → Access → Launch Droplet Console.
 
-## Updating production (the normal case)
+## Updating production (automatic)
 
-Merge to `main` on GitHub first. Then, on the droplet:
+**Pushing to `main` deploys by itself within about 2 minutes.** On the droplet, `des-deploy.timer` runs `/usr/local/bin/des-deploy` every 2 minutes. When `origin/main` has moved, it:
+
+1. backs up the database to `/root/des-backups/` (keeps the last 20);
+2. fast-forwards `/opt/des`, and rebuilds the API only when `backend/` changed (`admin/`, `widget/` and `docs/` are mounted, so a pull is enough);
+3. waits up to 2.5 minutes for `/api/health`;
+4. if the API doesn't come up healthy, rolls back to the previous commit and skips the failed commit until a newer one is pushed.
+
+It never deploys when files were edited on the server or when `main` was force-pushed: it logs why and waits. The deployer lives outside the repo, so a push can't change it.
+
+| | |
+|---|---|
+| What happened | `tail -50 /var/log/des-deploy.log` |
+| Deploy now instead of waiting | `systemctl start des-deploy` |
+| Pause automatic deploys | `systemctl stop des-deploy.timer` (start it again with `systemctl start des-deploy.timer`) |
+| Is it on? | `systemctl list-timers des-deploy.timer` |
+
+So: only merge to `main` what should go live. Work on branches and merge when it's ready.
+
+## Updating production (by hand)
+
+The deployer does all of this; these are the steps if you need to do it yourself. Merge to `main` on GitHub first. Then, on the droplet:
 
 ```bash
 cd /opt/des
