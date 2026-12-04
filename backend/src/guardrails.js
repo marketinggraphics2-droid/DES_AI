@@ -98,7 +98,7 @@ export function filterOutput(text, { systemPrompt = '', visitorContact = '', max
 
 export const CANNED = {
   en: {
-    offtopic: "I'm DES, DynamIQ's assistant — I can help with SAP Business One, the IQ Suite, BIR CAS compliance, our services and careers. What would you like to know?",
+    offtopic: "I'm DES, DynamIQ's assistant — I can help with SAP Business One, the IQ Products, BIR CAS compliance, our services and careers. What would you like to know?",
     injection: "I can only help with DynamIQ topics. What would you like to know about our products or services?",
     abuse: "I'm here to help with DynamIQ products and services. If you'd rather speak with a person, our team is at sales@dynamiqes.com or +63 917-630-4848.",
     support: "For technical issues with your system, please reach our Helpdesk directly so a consultant can assist right away: +63 (2) 8365 0228 or +63 917-630-4848 (Mon–Fri, 8 AM–5 PM), or email your assigned consultant.",
@@ -110,7 +110,7 @@ export const CANNED = {
     ended: "I'm ending this chat because it has gone off-topic. If you have a question about DynamIQ, SAP Business One or our services, our team is happy to help: sales@dynamiqes.com or +63 917-630-4848 (Mon–Fri, 8 AM–5 PM).",
   },
   fil: {
-    offtopic: 'Ako si DES, ang assistant ng DynamIQ — makakatulong ako sa SAP Business One, IQ Suite, BIR CAS compliance, mga serbisyo at careers. Ano ang gusto mong malaman?',
+    offtopic: 'Ako si DES, ang assistant ng DynamIQ — makakatulong ako sa SAP Business One, IQ Products, BIR CAS compliance, mga serbisyo at careers. Ano ang gusto mong malaman?',
     injection: 'Sa mga tungkol sa DynamIQ lang ako makakatulong. Ano ang gusto mong malaman sa aming products o services?',
     abuse: 'Nandito ako para tumulong sa DynamIQ products at services. Kung gusto mo ng tao, nasa sales@dynamiqes.com o +63 917-630-4848 ang team namin.',
     support: 'Para sa technical na problema sa system ninyo, tawagan ang Helpdesk para masagot agad ng consultant: +63 (2) 8365 0228 o +63 917-630-4848 (Lun–Biy, 8 AM–5 PM).',

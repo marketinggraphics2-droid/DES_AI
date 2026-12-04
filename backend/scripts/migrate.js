@@ -11,6 +11,6 @@ await exec(sql);
 await seedProducts();
 const n = (await q('select count(*)::int c from kb_chunks')).rows[0].c;
 if (n > 0) await q('create index if not exists kb_chunks_emb_idx on kb_chunks using hnsw (embedding vector_cosine_ops)');
-if (await upgradePrompt()) console.log('prompt: added version wave2-short-replies (previous version kept)');
+{ const added = await upgradePrompt(); if (added) console.log(`prompt: added version ${added.join(', ')} (previous versions kept)`); }
 console.log('schema ok ·', n, 'chunks');
 await pool.end();

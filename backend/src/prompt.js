@@ -50,8 +50,37 @@ const OLD_LENGTH = 'Keep answers short: 2–5 sentences or a short bullet list. 
 const NEW_LENGTH = 'Keep answers short: 2–3 short sentences (about 60 words), or at most 4 one-line bullets. Offer to go deeper instead of dumping everything.';
 const OLD_NOTICE = 'collects your name and email address or mobile number';
 const NEW_NOTICE = 'collects your name and mobile number (and your email address only if you give it, e.g. when booking a demo)';
-/** Wave 2: shorter replies + mobile-number notice. Adds version "wave2-short-replies" once (run by db:migrate and on start). */
+/** All upgrades in order; each adds its version once. Returns the versions added. */
 export async function upgradePrompt() {
+  const added = [];
+  if (await upgradeWave2()) added.push('wave2-short-replies');
+  if (await upgradeIqProducts()) added.push('iq-products-email');
+  return added.length ? added : false;
+}
+
+// 2026-12-04: the add-ons are called "IQ Products" (not "IQ Suite"); the email is required at sign-up like the mobile number
+const EMAIL_NOTICE = 'collects your name, mobile number and email address';
+const IQ_RENAMES = [
+  ['the **IQ Suite** of add-ons for it', 'the **IQ Products**, a set of add-ons for it'],
+  ['the IQ Suite products', 'the IQ Products'],
+  ['develops the IQ Suite add-ons', 'develops the IQ Products (add-ons for it)'],
+  ['IQ Suite', 'IQ Products'],
+];
+async function upgradeIqProducts() {
+  if ((await q(`select 1 from system_prompts where version = 'iq-products-email'`)).rowCount) return false;
+  const active = (await q('select text from system_prompts where active = true order by id desc limit 1')).rows[0];
+  if (!active) return false; // fresh database: the first prompt is built from system-instruction.md, which already says this
+  let text = active.text.split(NEW_NOTICE).join(EMAIL_NOTICE).split(OLD_NOTICE).join(EMAIL_NOTICE);
+  for (const [a, b] of IQ_RENAMES) text = text.split(a).join(b);
+  if (text === active.text) return false;
+  await q('update system_prompts set active = false where active');
+  await q(`insert into system_prompts(version, text, active) values('iq-products-email', $1, true)`, [text]);
+  invalidatePrompt();
+  return true;
+}
+
+/** Wave 2: shorter replies + mobile-number notice. Adds version "wave2-short-replies" once (run by db:migrate and on start). */
+async function upgradeWave2() {
   if ((await q(`select 1 from system_prompts where version = 'wave2-short-replies'`)).rowCount) return false;
   const active = (await q('select text from system_prompts where active = true order by id desc limit 1')).rows[0];
   if (!active) return false; // fresh database: the first prompt is built from system-instruction.md, which already has the new rules
